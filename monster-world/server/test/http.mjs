@@ -18,5 +18,6 @@ env.DEV_AUTH = "0"; [s] = await call("auth", { body: { dev: { id: 1, name: "x" }
 [s, j] = await call("battle/start", { body: { team: [mid] } }, tok); t("battle start via HTTP", s === 200 && j.battleId);
 [s, j] = await call("battle/start", { body: { team: [mid] } }, tok); t("second battle with same monster -> 409", s === 409);
 [s, j] = await call("egg/buy", { body: { type: "mystic" } }, tok); t("mystic egg unaffordable (150 gems vs 25) -> 400", s === 400 && j.error === "insufficient_resources");
-[s, j] = await call("data"); t("public data lists egg odds", j.eggs.wild.odds.Common === 7000);
+[s, j] = await call("data"); t("public data lists egg odds", j.eggs.wild.odds.Common === 7000); t("public data exposes farm/build unlock catalog", Array.isArray(j.crops) && !!j.unlocks.training_center && Array.isArray(j.buildingLevels));
+[s, j] = await call("training/jobs", {}, tok); t("training jobs endpoint is authenticated and returns a list", s === 200 && Array.isArray(j.jobs));
 console.log(`${ok}/${ok} HTTP tests passed`);
