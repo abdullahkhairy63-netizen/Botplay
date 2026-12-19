@@ -1,0 +1,89 @@
+(() => {
+  const $ = s => document.querySelector(s);
+  const tabs = [
+    ["monsters","🐾 Monsters"],["farm","🌱 Farm"],["build","🏗️ Build"],["breed","🧬 Breed"],["train","🎯 Train"]
+  ];
+  const nav=$("nav"), main=$("#v");
+  tabs.forEach(([id,label])=>{const b=document.createElement("button");b.dataset.t=id;b.dataset.featureTab=id;b.textContent=label;nav.appendChild(b)});
+  let active="monsters", island=null, jobs=[];
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const tr=(ar,en)=>window.MW?.getLang?.()==="ar"?ar:en;
+  const state=()=>window.MW?.getState?.(), data=()=>window.MW?.getData?.();
+  const name=id=>{const s=data()?.species?.[id];return s?(window.MW.getLang()==="ar"?s.ar:s.en):id};
+  const btn=(action,label,attrs="")=>'<button class="s" data-x="'+action+'" '+attrs+'>'+label+'</button>';
+  async function load(){
+    if(!state()||!data()){setTimeout(load,250);return}
+    if(active==="farm"||active==="build") island=await window.MW.api("island");
+    if(active==="train") jobs=(await window.MW.api("training/jobs")).jobs||[];
+    render();
+  }
+  function monsters(){
+    return (state().monsters||[]).map(m=>{
+      const opts=(data().evolutions||[]).filter(e=>e.species===m.species_id&&e.stage===m.stage+1);
+      return '<section class="card"><div class="row"><b>'+esc(name(m.species_id))+'</b><span>Lv '+m.level+' · Stage '+m.stage+' · ⭐ '+(m.stars||0)+'</span></div><div class="small">Friendship '+m.friendship+' · '+esc(m.state)+'</div>'+
+        opts.map(e=>btn("evolve","Evolve → "+esc(e.en)+" · Lv "+e.level_req,'data-id="'+m.id+'" data-path="'+e.path+'" '+(m.level<e.level_req?'disabled':''))).join(" ")+
+        (m.stage>=3?btn("ascend","Ascend ⭐",'data-id="'+m.id+'"'):"")+'</section>';
+    }).join("")||'<section class="card">No monsters yet.</section>';
+  }
+  function farm(){
+    const plots=island.plots||[], now=window.MW.getTime(), free=Array.from({length:island.plotCount},(_,i)=>i).filter(i=>!plots.some(p=>p.slot===i));
+    const cropOptions=(data().crops||[]).map(c=>'<option value="'+c.id+'" '+(c.lvl>(island.buildings.farm||1)?'disabled':'')+'>'+esc(c.en)+' · '+c.seed+' gold · '+Math.round(c.grow/60)+' min</option>').join("");
+    return '<section class="card"><b>Farm · Lv '+(island.buildings.farm||1)+'</b><p class="small">Storage capacity: '+island.storageCap+'</p>'+
+      plots.map(p=>{const c=data().crops.find(x=>x.id===p.crop_id);return '<div class="row"><span>'+esc(c?.en||p.crop_id)+'</span><b>'+(p.ready_at<=now?'Ready':Math.ceil((p.ready_at-now)/60)+' min')+'</b></div>'}).join("")+
+      btn("harvest","Harvest ready crops",' '+(plots.some(p=>p.ready_at<=now)?'':'disabled'))+'</section><section class="card"><b>Plant a crop</b><select id="fx-crop" class="field">'+cropOptions+'</select><select id="fx-plot" class="field">'+free.map(i=>'<option value="'+i+'">Plot '+(i+1)+'</option>').join("")+'</select>'+btn("plant","Plant",free.length?'':'disabled')+'</section>';
+  }
+  function build(){
+    const built=island.buildings||{}, activeJobs=island.constructions||[], used=new Set();
+    (island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
+    let spot=null;for(let y=0;y<island.grid-1&&!spot;y++)for(let x=0;x<island.grid-1&&!spot;x++)if([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([a,b])=>!used.has(a+","+b)))spot={x,y};
+    return '<section class="card"><b>Island level '+island.islandLevel+'</b><p class="small">Builders: '+activeJobs.length+'/2</p>'+
+      activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+
+      '<section class="card"><b>Your buildings</b>'+Object.entries(built).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · Lv '+v+'</span>'+btn("upgrade","Upgrade",'data-building="'+k+'"')+'</div>').join("")+'</section>'+
+      '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>';
+  }
+  function breed(){
+    const eligible=(state().monsters||[]).filter(m=>m.stage>=2&&m.level>=15&&m.state==="idle");
+    return '<section class="card"><b>Breeding Center</b><p class="small">Requires two adult monsters, a Breeding Center, gold and essence. The offspring is sealed until hatch.</p>'+
+      '<select class="field" id="fx-a">'+eligible.map(m=>'<option value="'+m.id+'">'+esc(name(m.species_id))+' · Lv '+m.level+'</option>').join("")+'</select>'+
+      '<select class="field" id="fx-b">'+eligible.slice(1).map(m=>'<option value="'+m.id+'">'+esc(name(m.species_id))+' · Lv '+m.level+'</option>').join("")+'</select>'+
+      btn("breed","Start breeding",eligible.length>=2?'':'disabled')+'</section>';
+  }
+  function train(){
+    const eligible=(state().monsters||[]).filter(m=>m.state==="idle");
+    return '<section class="card"><b>Training Center</b><p class="small">One-hour session · 100 gold · XP and elemental affinity.</p>'+
+      '<select class="field" id="fx-trainee">'+eligible.map(m=>'<option value="'+m.id+'">'+esc(name(m.species_id))+' · Lv '+m.level+'</option>').join("")+'</select>'+
+      '<select class="field" id="fx-element">'+["Fire","Water","Nature","Earth","Air","Electric","Ice","Shadow","Light","Arcane"].map(e=>'<option>'+e+'</option>').join("")+'</select>'+
+      btn("train-start","Start training",eligible.length?'':'disabled')+'</section><section class="card"><b>Training sessions</b>'+
+      jobs.map(j=>'<div class="row"><span>'+esc(name(j.species_id))+' · +'+j.xp+' XP</span>'+(j.done?'Done':j.ends_at<=window.MW.getTime()?btn("train-collect","Collect",'data-id="'+j.id+'"'):Math.ceil((j.ends_at-window.MW.getTime())/60)+' min')+'</div>').join("")+'</section>';
+  }
+  function render(){
+    if(!state()||!data())return;
+    nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===active));
+    main.innerHTML=({monsters,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
+  }
+  document.addEventListener("click",async e=>{
+    const tab=e.target.closest("nav [data-feature-tab]");
+    if(tab){active=tab.dataset.featureTab;load();return}
+    const b=e.target.closest("[data-x]");if(!b)return;
+    b.disabled=true;
+    try{
+      const a=b.dataset.x, id=b.dataset.id;
+      if(a==="evolve")await window.MW.act("monster/evolve",{monsterId:id,path:b.dataset.path});
+      if(a==="ascend")await window.MW.act("monster/ascend",{monsterId:id});
+      if(a==="harvest")await window.MW.act("farm/harvest",{});
+      if(a==="plant")await window.MW.act("farm/plant",{slot:+$("#fx-plot").value,crop:$("#fx-crop").value});
+      if(a==="upgrade")await window.MW.act("island/upgrade",{building:b.dataset.building});
+      if(a==="build"){
+        const used=new Set();(island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
+        let spot=null;for(let y=0;y<island.grid-1&&!spot;y++)for(let x=0;x<island.grid-1&&!spot;x++)if([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([a,b])=>!used.has(a+","+b)))spot={x,y};
+        if(!spot)throw new Error("No free space");
+        await window.MW.act("island/build",{building:b.dataset.building,...spot});
+      }
+      if(a==="breed")await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});
+      if(a==="train-start")await window.MW.act("training/start",{monsterId:$("#fx-trainee").value,element:$("#fx-element").value});
+      if(a==="train-collect")await window.MW.act("training/collect",{jobId:id});
+      await window.MW.refresh();await load();
+    }catch(err){window.MW.toast(err.error||err.message||"Action failed");b.disabled=false}
+  });
+  setTimeout(load,200);
+})();
