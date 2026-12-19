@@ -69,7 +69,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
     async state(userId, now) {
       const [r, m, e, u] = await Promise.all([
         db.prepare("SELECT type, amount FROM resources WHERE user_id = ?").bind(userId).all(),
-        db.prepare("SELECT id,species_id,level,xp,stage,satiety,satiety_ts,state,condition,personality,happiness,happy_ts,friendship FROM monsters WHERE owner_id = ? ORDER BY created_at").bind(userId).all(),
+        db.prepare("SELECT id,species_id,level,xp,stage,stars,satiety,satiety_ts,state,condition,personality,happiness,happy_ts,friendship,breed_count,breed_ready_at FROM monsters WHERE owner_id = ? ORDER BY created_at").bind(userId).all(),
         db.prepare("SELECT id,egg_type,ready_at,hatched FROM eggs WHERE owner_id = ? AND hatched = 0").bind(userId).all(),
         db.prepare("SELECT wild_energy, energy_ts FROM users WHERE id = ?").bind(userId).first()]);
       const energy = Math.min(30, u.wild_energy + Math.floor((now - u.energy_ts) / 1800) * 5);
