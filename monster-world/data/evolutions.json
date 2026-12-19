@@ -1,0 +1,749 @@
+{
+ "_note": "DRAFT v0.1. Level caps: stage1=20, stage2=40, stage3=60. Arabic evolution names still to write. Costs scale by rarity (x2.5 for stage 3).",
+ "evolutions": [
+  {
+   "species": "emberpup",
+   "stage": 2,
+   "path": "default",
+   "en": "Flarehound",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "emberpup",
+   "stage": 3,
+   "path": "default",
+   "en": "Infernowolf",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "cinderwyrm",
+   "stage": 2,
+   "path": "default",
+   "en": "Ashdrake",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "cinderwyrm",
+   "stage": 3,
+   "path": "default",
+   "en": "Calderawyrm",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "pyrovane",
+   "stage": 2,
+   "path": "default",
+   "en": "Pyrovane Aflame",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 60,
+   "condition": {
+    "min_friendship": 20,
+    "rare_food": 5
+   }
+  },
+  {
+   "species": "pyrovane",
+   "stage": 3,
+   "path": "default",
+   "en": "Pyrovane Eternal",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 150,
+   "condition": {
+    "min_friendship": 50,
+    "rare_food": 15
+   }
+  },
+  {
+   "species": "bubbleback",
+   "stage": 2,
+   "path": "default",
+   "en": "Bubbleshell",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "bubbleback",
+   "stage": 3,
+   "path": "default",
+   "en": "Bubblebulwark",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "tidecaller",
+   "stage": 2,
+   "path": "default",
+   "en": "Tidesinger",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "tidecaller",
+   "stage": 3,
+   "path": "default",
+   "en": "Tidemother",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "leviathorn",
+   "stage": 2,
+   "path": "default",
+   "en": "Leviathorn Deep",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 40,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "leviathorn",
+   "stage": 3,
+   "path": "default",
+   "en": "Leviathorn Tyrant",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 100,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "pebbleroo",
+   "stage": 2,
+   "path": "default",
+   "en": "Boulderoo",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "pebbleroo",
+   "stage": 3,
+   "path": "default",
+   "en": "Mountaroo",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "mossgolem",
+   "stage": 2,
+   "path": "default",
+   "en": "Verdant Golem",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 15,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "mossgolem",
+   "stage": 3,
+   "path": "default",
+   "en": "Elder Golem",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 37,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "terragnash",
+   "stage": 2,
+   "path": "default",
+   "en": "Terragnash Prime",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 40,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "terragnash",
+   "stage": 3,
+   "path": "default",
+   "en": "Terragnash Colossus",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 100,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "zephyrling",
+   "stage": 2,
+   "path": "default",
+   "en": "Zephyrwing",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "zephyrling",
+   "stage": 3,
+   "path": "default",
+   "en": "Zephyrion",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "galeowl",
+   "stage": 2,
+   "path": "default",
+   "en": "Gale Warden",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 15,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "galeowl",
+   "stage": 3,
+   "path": "default",
+   "en": "Tempest Owl",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 37,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "stormtalon",
+   "stage": 2,
+   "path": "default",
+   "en": "Stormtalon Ace",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 40,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "stormtalon",
+   "stage": 3,
+   "path": "default",
+   "en": "Stormtalon Sovereign",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 100,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "sparkit",
+   "stage": 2,
+   "path": "default",
+   "en": "Sparkfox",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "sparkit",
+   "stage": 3,
+   "path": "default",
+   "en": "Thunderfox",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "thundermane",
+   "stage": 2,
+   "path": "default",
+   "en": "Thunderlion",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "thundermane",
+   "stage": 3,
+   "path": "default",
+   "en": "Stormlion King",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "voltarch",
+   "stage": 2,
+   "path": "default",
+   "en": "Voltarch Storm",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 60,
+   "condition": {
+    "min_friendship": 20,
+    "rare_food": 5
+   }
+  },
+  {
+   "species": "voltarch",
+   "stage": 3,
+   "path": "default",
+   "en": "Voltarch Zenith",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 150,
+   "condition": {
+    "min_friendship": 50,
+    "rare_food": 15
+   }
+  },
+  {
+   "species": "frostnib",
+   "stage": 2,
+   "path": "default",
+   "en": "Frostbeak",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "frostnib",
+   "stage": 3,
+   "path": "default",
+   "en": "Glacierbeak",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "glaciursa",
+   "stage": 2,
+   "path": "default",
+   "en": "Glacial Bear",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 15,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "glaciursa",
+   "stage": 3,
+   "path": "default",
+   "en": "Polar Titan",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 37,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "auroraith",
+   "stage": 2,
+   "path": "default",
+   "en": "Auroraith Spectre",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 40,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "auroraith",
+   "stage": 3,
+   "path": "default",
+   "en": "Auroraith Sovereign",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 100,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "sproutle",
+   "stage": 2,
+   "path": "default",
+   "en": "Sprouthorn",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "sproutle",
+   "stage": 3,
+   "path": "default",
+   "en": "Bloomstag",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "thornfawn",
+   "stage": 2,
+   "path": "default",
+   "en": "Thornstag",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 15,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "thornfawn",
+   "stage": 3,
+   "path": "default",
+   "en": "Thornwood Monarch",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 37,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "sylvarch",
+   "stage": 2,
+   "path": "default",
+   "en": "Sylvarch Elder",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "sylvarch",
+   "stage": 3,
+   "path": "default",
+   "en": "Sylvarch Ancient",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "gloomoth",
+   "stage": 2,
+   "path": "default",
+   "en": "Gloomwing",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "gloomoth",
+   "stage": 3,
+   "path": "default",
+   "en": "Nightmoth",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "duskavel",
+   "stage": 2,
+   "path": "default",
+   "en": "Duskavel Stalker",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "duskavel",
+   "stage": 3,
+   "path": "default",
+   "en": "Duskavel Phantom",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "nyxalis",
+   "stage": 2,
+   "path": "default",
+   "en": "Nyxalis Veiled",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 80,
+   "condition": {
+    "min_friendship": 20,
+    "rare_food": 5
+   }
+  },
+  {
+   "species": "nyxalis",
+   "stage": 3,
+   "path": "default",
+   "en": "Nyxalis Eclipse",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 200,
+   "condition": {
+    "min_friendship": 50,
+    "rare_food": 15
+   }
+  },
+  {
+   "species": "lumifin",
+   "stage": 2,
+   "path": "default",
+   "en": "Lumiray",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 15,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "lumifin",
+   "stage": 3,
+   "path": "default",
+   "en": "Lumiseraph",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 37,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "sunstag",
+   "stage": 2,
+   "path": "dawn",
+   "en": "Dawnstag",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20,
+    "element_affinity": "Light"
+   }
+  },
+  {
+   "species": "sunstag",
+   "stage": 2,
+   "path": "dusk",
+   "en": "Duskstag",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20,
+    "element_affinity": "Shadow"
+   }
+  },
+  {
+   "species": "sunstag",
+   "stage": 3,
+   "path": "default",
+   "en": "Solar Monarch",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "halovern",
+   "stage": 2,
+   "path": "default",
+   "en": "Halovern Radiant",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 60,
+   "condition": {
+    "min_friendship": 20,
+    "rare_food": 5
+   }
+  },
+  {
+   "species": "halovern",
+   "stage": 3,
+   "path": "default",
+   "en": "Halovern Seraph",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 150,
+   "condition": {
+    "min_friendship": 50,
+    "rare_food": 15
+   }
+  },
+  {
+   "species": "runeling",
+   "stage": 2,
+   "path": "default",
+   "en": "Runewisp",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 10,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "runeling",
+   "stage": 3,
+   "path": "default",
+   "en": "Runemage",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "sigilcat",
+   "stage": 2,
+   "path": "default",
+   "en": "Sigilpanther",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 25,
+   "condition": {
+    "min_friendship": 20
+   }
+  },
+  {
+   "species": "sigilcat",
+   "stage": 3,
+   "path": "default",
+   "en": "Sigil Oracle",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 62,
+   "condition": {
+    "min_friendship": 50
+   }
+  },
+  {
+   "species": "aeonyx",
+   "stage": 2,
+   "path": "default",
+   "en": "Aeonyx Timeless",
+   "ar": null,
+   "level_req": 20,
+   "evo_mat_cost": 80,
+   "condition": {
+    "min_friendship": 20,
+    "rare_food": 5
+   }
+  },
+  {
+   "species": "aeonyx",
+   "stage": 3,
+   "path": "default",
+   "en": "Aeonyx Eternal",
+   "ar": null,
+   "level_req": 40,
+   "evo_mat_cost": 200,
+   "condition": {
+    "min_friendship": 50,
+    "rare_food": 15
+   }
+  }
+ ]
+}

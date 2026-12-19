@@ -1,0 +1,85 @@
+{
+ "_note": "DRAFT. grow_s in seconds; farm_level_req = Farm level needed.",
+ "crops": [
+  {
+   "id": "sunberry",
+   "en": "Sunberry",
+   "ar": "توت الشمس",
+   "food": "Fruit",
+   "seed": 10,
+   "grow": 600,
+   "yield": 4,
+   "lvl": 1
+  },
+  {
+   "id": "golden_wheat",
+   "en": "Golden Wheat",
+   "ar": "قمح ذهبي",
+   "food": "Grain",
+   "seed": 15,
+   "grow": 1800,
+   "yield": 6,
+   "lvl": 1
+  },
+  {
+   "id": "moonroot",
+   "en": "Moonroot",
+   "ar": "جذر القمر",
+   "food": "Root",
+   "seed": 40,
+   "grow": 7200,
+   "yield": 8,
+   "lvl": 2
+  },
+  {
+   "id": "emberpepper",
+   "en": "Emberpepper",
+   "ar": "فلفل الجمر",
+   "food": "Spicy",
+   "seed": 60,
+   "grow": 10800,
+   "yield": 6,
+   "lvl": 3
+  },
+  {
+   "id": "frostmelon",
+   "en": "Frostmelon",
+   "ar": "بطيخ الصقيع",
+   "food": "Fruit",
+   "seed": 80,
+   "grow": 14400,
+   "yield": 6,
+   "lvl": 4
+  },
+  {
+   "id": "stormbean",
+   "en": "Stormbean",
+   "ar": "فول العاصفة",
+   "food": "Grain",
+   "seed": 120,
+   "grow": 21600,
+   "yield": 8,
+   "lvl": 5
+  },
+  {
+   "id": "shadowcap",
+   "en": "Shadowcap",
+   "ar": "فطر الظل",
+   "food": "Fungus",
+   "seed": 200,
+   "grow": 28800,
+   "yield": 5,
+   "lvl": 6
+  },
+  {
+   "id": "starfruit",
+   "en": "Starfruit",
+   "ar": "فاكهة النجوم",
+   "food": "Rare",
+   "seed": 400,
+   "grow": 43200,
+   "yield": 4,
+   "lvl": 8
+  }
+ ]
+}

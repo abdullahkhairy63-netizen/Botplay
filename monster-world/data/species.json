@@ -1,0 +1,49 @@
+{
+  "_note": "DRAFT v0.1. Stage-1 base stats [hp, atk, def, spd]; final stat = base x level scaling x rarity x gene x stage (see GDD s3). Arabic names are drafts for review. All creatures are original designs.",
+  "roleTemplates": {
+    "striker": [60, 16, 8, 14], "tank": [90, 9, 16, 7], "healer": [75, 8, 12, 10], "speedster": [55, 12, 8, 18],
+    "support": [70, 10, 11, 12], "assassin": [58, 17, 7, 16], "controller": [68, 11, 10, 13], "mage": [64, 15, 9, 11]
+  },
+  "foodTypes": ["Fruit", "Grain", "Root", "Spicy", "Fungus", "Rare"],
+  "species": [
+    {"id":"emberpup","en":"Emberpup","ar":"جُمَيرة","el":"Fire","r":"Common","role":"striker","s":[60,16,8,14],"ab":["Ember Dash","Cinder Bite"],"fav":"Spicy","dis":"Fruit","hab":"Cinderpeak","trait":"Playful: gains friendship faster","evo":["Flarehound","Infernowolf"]},
+    {"id":"cinderwyrm","en":"Cinderwyrm","ar":"تنّين الرماد","el":"Fire","r":"Rare","role":"controller","s":[68,11,10,13],"ab":["Ash Cloud","Spreading Flame"],"fav":"Spicy","dis":"Fruit","hab":"Cinderpeak","trait":"Burn spreads to a neighbor","evo":["Ashdrake","Calderawyrm"]},
+    {"id":"pyrovane","en":"Pyrovane","ar":"عنقاء اللهب","el":"Fire","r":"Legendary","role":"mage","s":[64,15,9,11],"ab":["Solar Plume","Rebirth Flame"],"fav":"Rare","dis":"Fruit","hab":"Aurelian Reach","trait":"Revives once per battle at 30% HP","evo":["Pyrovane Aflame","Pyrovane Eternal"]},
+
+    {"id":"bubbleback","en":"Bubbleback","ar":"فُقّاعة","el":"Water","r":"Common","role":"tank","s":[90,9,16,7],"ab":["Bubble Guard","Splash Bump"],"fav":"Fruit","dis":"Spicy","hab":"Sunpetal Isle","trait":"Shell absorbs the first hit by 15%","evo":["Bubbleshell","Bubblebulwark"]},
+    {"id":"tidecaller","en":"Tidecaller","ar":"منادي المدّ","el":"Water","r":"Rare","role":"healer","s":[75,8,12,10],"ab":["Healing Tide","Cleansing Rain"],"fav":"Fruit","dis":"Spicy","hab":"Sunpetal Isle","trait":"Heals the lowest-HP ally each round","evo":["Tidesinger","Tidemother"]},
+    {"id":"leviathorn","en":"Leviathorn","ar":"لوياثورن","el":"Water","r":"Epic","role":"mage","s":[64,15,9,11],"ab":["Thorn Wave","Abyssal Crash"],"fav":"Fruit","dis":"Spicy","hab":"Frostveil Range","trait":"AoE damage +10% against Fire","evo":["Leviathorn Deep","Leviathorn Tyrant"]},
+
+    {"id":"pebbleroo","en":"Pebbleroo","ar":"حُصَيّة","el":"Earth","r":"Common","role":"tank","s":[90,9,16,7],"ab":["Rock Hop","Stone Skin"],"fav":"Root","dis":"Fruit","hab":"Sunpetal Isle","trait":"Gains DEF when below half HP","evo":["Boulderoo","Mountaroo"]},
+    {"id":"mossgolem","en":"Mossgolem","ar":"غولم الطحلب","el":"Earth","r":"Uncommon","role":"support","s":[70,10,11,12],"ab":["Taunting Roar","Moss Blanket"],"fav":"Root","dis":"Fruit","hab":"Whisperwood","trait":"Taunt also grants a small shield","evo":["Verdant Golem","Elder Golem"]},
+    {"id":"terragnash","en":"Terragnash","ar":"ناب الأرض","el":"Earth","r":"Epic","role":"striker","s":[60,16,8,14],"ab":["Fissure Fang","Armor Shatter"],"fav":"Root","dis":"Fruit","hab":"Hollowdeep Caverns","trait":"Armor Shatter lowers enemy DEF for 3 turns","evo":["Terragnash Prime","Terragnash Colossus"]},
+
+    {"id":"zephyrling","en":"Zephyrling","ar":"نُسَيم","el":"Air","r":"Common","role":"speedster","s":[55,12,8,18],"ab":["Gust Dart","Tailwind"],"fav":"Grain","dis":"Fungus","hab":"Whisperwood","trait":"Always acts first on round one","evo":["Zephyrwing","Zephyrion"]},
+    {"id":"galeowl","en":"Galeowl","ar":"بومة العاصفة","el":"Air","r":"Uncommon","role":"controller","s":[68,11,10,13],"ab":["Wind Wall","Turn Twist"],"fav":"Grain","dis":"Fungus","hab":"Whisperwood","trait":"Turn Twist delays one enemy action","evo":["Gale Warden","Tempest Owl"]},
+    {"id":"stormtalon","en":"Stormtalon","ar":"مخلب العاصفة","el":"Air","r":"Epic","role":"assassin","s":[58,17,7,16],"ab":["Diving Strike","Hurricane Slash"],"fav":"Grain","dis":"Fungus","hab":"Frostveil Range","trait":"+15% crit chance against slower targets","evo":["Stormtalon Ace","Stormtalon Sovereign"]},
+
+    {"id":"sparkit","en":"Sparkit","ar":"شُرَيرة","el":"Electric","r":"Common","role":"controller","s":[68,11,10,13],"ab":["Static Zap","Shock Tail"],"fav":"Grain","dis":"Root","hab":"Cinderpeak","trait":"Hits have a chance to stun","evo":["Sparkfox","Thunderfox"]},
+    {"id":"thundermane","en":"Thundermane","ar":"عُرف الرعد","el":"Electric","r":"Rare","role":"support","s":[70,10,11,12],"ab":["Charge Surge","Roar of Thunder"],"fav":"Grain","dis":"Root","hab":"Cinderpeak","trait":"Hastes the fastest ally each round","evo":["Thunderlion","Stormlion King"]},
+    {"id":"voltarch","en":"Voltarch","ar":"سيّد البرق","el":"Electric","r":"Legendary","role":"mage","s":[64,15,9,11],"ab":["Chain Lightning","Overload"],"fav":"Rare","dis":"Root","hab":"Aurelian Reach","trait":"Chain Lightning jumps to up to 3 targets","evo":["Voltarch Storm","Voltarch Zenith"]},
+
+    {"id":"frostnib","en":"Frostnib","ar":"صُقَيع","el":"Ice","r":"Common","role":"controller","s":[68,11,10,13],"ab":["Chill Peck","Frost Breath"],"fav":"Fruit","dis":"Spicy","hab":"Frostveil Range","trait":"Small chance to freeze on hit","evo":["Frostbeak","Glacierbeak"]},
+    {"id":"glaciursa","en":"Glaciursa","ar":"دُبّ الجليد","el":"Ice","r":"Uncommon","role":"tank","s":[90,9,16,7],"ab":["Ice Shield","Polar Slam"],"fav":"Fruit","dis":"Spicy","hab":"Frostveil Range","trait":"Ice Shield also protects the ally behind","evo":["Glacial Bear","Polar Titan"]},
+    {"id":"auroraith","en":"Auroraith","ar":"شبح الشفق","el":"Ice","r":"Epic","role":"controller","s":[68,11,10,13],"ab":["Aurora Veil","Deep Freeze"],"fav":"Fruit","dis":"Spicy","hab":"Frostveil Range","trait":"Frozen enemies take +20% damage","evo":["Auroraith Spectre","Auroraith Sovereign"]},
+
+    {"id":"sproutle","en":"Sproutle","ar":"نُبَيتة","el":"Nature","r":"Common","role":"healer","s":[75,8,12,10],"ab":["Leaf Whip","Seed Mend"],"fav":"Root","dis":"Fungus","hab":"Sunpetal Isle","trait":"Regenerates 3% HP per round","evo":["Sprouthorn","Bloomstag"]},
+    {"id":"thornfawn","en":"Thornfawn","ar":"ظبي الشوك","el":"Nature","r":"Uncommon","role":"tank","s":[90,9,16,7],"ab":["Thorn Coat","Brambler Kick"],"fav":"Root","dis":"Fungus","hab":"Whisperwood","trait":"Reflects 10% of melee damage","evo":["Thornstag","Thornwood Monarch"]},
+    {"id":"sylvarch","en":"Sylvarch","ar":"حارس الغابة","el":"Nature","r":"Rare","role":"support","s":[70,10,11,12],"ab":["Venom Bloom","Verdant Aid"],"fav":"Root","dis":"Fungus","hab":"Whisperwood","trait":"Poison on enemies, regen on allies","evo":["Sylvarch Elder","Sylvarch Ancient"]},
+
+    {"id":"gloomoth","en":"Gloomoth","ar":"عُتمة","el":"Shadow","r":"Common","role":"controller","s":[68,11,10,13],"ab":["Dust of Dusk","Dim Wings"],"fav":"Fungus","dis":"Fruit","hab":"Hollowdeep Caverns","trait":"Lowers enemy accuracy slightly","evo":["Gloomwing","Nightmoth"]},
+    {"id":"duskavel","en":"Duskavel","ar":"ثعلب الغسق","el":"Shadow","r":"Rare","role":"assassin","s":[58,17,7,16],"ab":["Shade Step","Twilight Fang"],"fav":"Fungus","dis":"Fruit","hab":"Hollowdeep Caverns","trait":"First strike after swapping in deals +25%","evo":["Duskavel Stalker","Duskavel Phantom"]},
+    {"id":"nyxalis","en":"Nyxalis","ar":"سيّدة الليل","el":"Shadow","r":"Mythic","role":"mage","s":[64,15,9,11],"ab":["Soul Drain","Terror Veil"],"fav":"Rare","dis":"Fruit","hab":"Aurelian Reach","trait":"Life steal 20%; Fear on crit","evo":["Nyxalis Veiled","Nyxalis Eclipse"]},
+
+    {"id":"lumifin","en":"Lumifin","ar":"لُمَيعة","el":"Light","r":"Uncommon","role":"healer","s":[75,8,12,10],"ab":["Glow Pulse","Purify"],"fav":"Fruit","dis":"Fungus","hab":"Whisperwood","trait":"Purify removes one negative status","evo":["Lumiray","Lumiseraph"]},
+    {"id":"sunstag","en":"Sunstag","ar":"أيِّل الشمس","el":"Light","r":"Rare","role":"support","s":[70,10,11,12],"ab":["Dawn Antlers","Radiant Boost"],"fav":"Fruit","dis":"Fungus","hab":"Aurelian Reach","trait":"Branches: Dawnstag (Light) or Duskstag (Shadow)","evo":["Dawnstag / Duskstag","Solar Monarch"]},
+    {"id":"halovern","en":"Halovern","ar":"حامل الهالة","el":"Light","r":"Legendary","role":"support","s":[70,10,11,12],"ab":["Halo Barrier","Blessing Light"],"fav":"Rare","dis":"Fungus","hab":"Aurelian Reach","trait":"Team-wide damage reduction in the first 3 rounds","evo":["Halovern Radiant","Halovern Seraph"]},
+
+    {"id":"runeling","en":"Runeling","ar":"حَرْفون","el":"Arcane","r":"Common","role":"support","s":[70,10,11,12],"ab":["Rune Spark","Minor Ward"],"fav":"Rare","dis":"Grain","hab":"Hollowdeep Caverns","trait":"Carries one random minor buff into every battle","evo":["Runewisp","Runemage"]},
+    {"id":"sigilcat","en":"Sigilcat","ar":"قطّ الطلاسم","el":"Arcane","r":"Rare","role":"controller","s":[68,11,10,13],"ab":["Sigil Mark","Mimic Claw"],"fav":"Rare","dis":"Grain","hab":"Hollowdeep Caverns","trait":"Mimic Claw copies the last enemy ability at 70% power","evo":["Sigilpanther","Sigil Oracle"]},
+    {"id":"aeonyx","en":"Aeonyx","ar":"حارس الدهر","el":"Arcane","r":"Mythic","role":"mage","s":[64,15,9,11],"ab":["Time Warp","Chrono Rift"],"fav":"Rare","dis":"Grain","hab":"Aurelian Reach","trait":"Once per battle rewinds the last round for allies","evo":["Aeonyx Timeless","Aeonyx Eternal"]}
+  ]
+}

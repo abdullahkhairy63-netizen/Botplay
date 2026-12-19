@@ -1,0 +1,9 @@
+{
+ "name": "monster-world-server",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "test": "node --no-warnings test/run.mjs && node --no-warnings test/http.mjs && node --no-warnings test/island.mjs && node --no-warnings test/m1.mjs && node --no-warnings test/progression.mjs",
+  "seed": "node --no-warnings scripts/build-seed.mjs > ../db/seed.sql"
+ }
+}

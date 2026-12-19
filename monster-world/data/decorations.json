@@ -1,0 +1,95 @@
+{
+ "_note": "DRAFT decoration catalog. Cosmetic only. unlock = island level.",
+ "decorations": [
+  {
+   "id": "oak_tree",
+   "en": "Oak Tree",
+   "ar": "شجرة بلوط",
+   "w": 1,
+   "h": 1,
+   "price": 50,
+   "unlock": 1
+  },
+  {
+   "id": "palm_tree",
+   "en": "Palm Tree",
+   "ar": "نخلة",
+   "w": 1,
+   "h": 1,
+   "price": 60,
+   "unlock": 1
+  },
+  {
+   "id": "bush",
+   "en": "Berry Bush",
+   "ar": "شجيرة",
+   "w": 1,
+   "h": 1,
+   "price": 25,
+   "unlock": 1
+  },
+  {
+   "id": "flower_bed",
+   "en": "Flower Bed",
+   "ar": "حديقة زهور",
+   "w": 1,
+   "h": 1,
+   "price": 30,
+   "unlock": 1
+  },
+  {
+   "id": "stone_path",
+   "en": "Stone Path",
+   "ar": "ممر حجري",
+   "w": 1,
+   "h": 1,
+   "price": 10,
+   "unlock": 1
+  },
+  {
+   "id": "wood_fence",
+   "en": "Wooden Fence",
+   "ar": "سور خشبي",
+   "w": 1,
+   "h": 1,
+   "price": 15,
+   "unlock": 1
+  },
+  {
+   "id": "fountain",
+   "en": "Fountain",
+   "ar": "نافورة",
+   "w": 2,
+   "h": 2,
+   "price": 400,
+   "unlock": 3
+  },
+  {
+   "id": "waterfall_pond",
+   "en": "Waterfall Pond",
+   "ar": "شلال وبركة",
+   "w": 2,
+   "h": 2,
+   "price": 600,
+   "unlock": 4
+  },
+  {
+   "id": "crystal_lamp",
+   "en": "Crystal Lamp",
+   "ar": "مصباح بلوري",
+   "w": 1,
+   "h": 1,
+   "price": 150,
+   "unlock": 4
+  },
+  {
+   "id": "guardian_statue",
+   "en": "Guardian Statue",
+   "ar": "تمثال الحارس",
+   "w": 2,
+   "h": 2,
+   "price": 1000,
+   "unlock": 6
+  }
+ ]
+}
