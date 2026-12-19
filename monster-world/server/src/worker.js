@@ -44,7 +44,7 @@ export default {
     const g = createGame(env.DB, DATA), isl = createIsland(env.DB, DATA), prog = createProgression(env.DB, DATA), ip = req.headers.get("cf-connecting-ip") || "local", path = url.pathname.slice(5), t = now();
     try {
       if (path === "data") return out({ species: Object.fromEntries(DATA.species.map(s => [s.id, { en: s.en, ar: s.ar, el: s.el, el2: s.el2, r: s.r, role: s.role, fav: s.fav, hybrid: !!s.hybrid }])), evolutions: DATA.evolutions,
-        abilities: Object.fromEntries(abilities.abilities.map(a => [a.id, a.en])), crops: crops.crops, decorations: decorations.decorations, eggs: Object.fromEntries(Object.entries(EGGS).filter(([k]) => k !== "starter").map(([k, e]) => [k, { gold: e.gold, gems: e.gems, inc: e.inc, odds: e.odds }])) });
+        abilities: Object.fromEntries(abilities.abilities.map(a => [a.id, a.en])), crops: crops.crops, decorations: decorations.decorations, unlocks: DATA.unlocks, buildingLevels: DATA.buildingLevels, eggs: Object.fromEntries(Object.entries(EGGS).filter(([k]) => k !== "starter").map(([k, e]) => [k, { gold: e.gold, gems: e.gems, inc: e.inc, odds: e.odds }])) });
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
       if (path === "auth") {
         const l = await dbLimit(env, "auth:" + ip, 10, t); if (!l.ok) { if (l.first) await secEvent(env, null, "auth_rate_limited", 2, { ip }, t); throw new GameError("rate_limited"); }
@@ -58,7 +58,7 @@ export default {
       else if (!memLimit((req.method === "POST" ? "w:" : "r:") + uid, req.method === "POST" ? 40 : 120, t)) throw new GameError("rate_limited");
       const key = req.headers.get("idempotency-key");
       const H = {
-        "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t),
+        "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t), "training/jobs": async () => ({ jobs: (await env.DB.prepare("SELECT j.id,j.ends_at,j.xp,j.done,m.species_id FROM training_jobs j JOIN monsters m ON m.id=j.monster_id WHERE j.user_id=? ORDER BY j.ends_at DESC LIMIT 20").bind(uid).all()).results }),
         "egg/buy": () => g.buyEgg(uid, { ...body, key }, t), "egg/hatch": () => g.hatch(uid, { ...body, key }, t), "collect": () => g.collectIncome(uid, { key }, t), "feed": () => g.feed(uid, { ...body, key }, t),
         "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t),
         "farm/plant": () => isl.plant(uid, { ...body, key }, t), "farm/harvest": () => isl.harvest(uid, { key }, t), "island/upgrade": () => isl.upgrade(uid, { ...body, key }, t),
