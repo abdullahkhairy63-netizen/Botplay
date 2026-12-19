@@ -81,7 +81,8 @@ if(!body.initData&&!body.dev){$("#v").innerHTML=`<div class="card">${t("tg")}</d
 if(!body.element){$("#v").innerHTML=`<div class="card"><h3>${t("pick")}</h3><div class="row">`+["Fire","Water","Nature"].map(e=>`<button data-el="${e}">${t(e)}</button>`).join("")+"</div></div>";
 await new Promise(r=>document.addEventListener("click",e=>{const b=e.target.closest("[data-el]");if(b){localStorage.mw_el=body.element=b.dataset.el;r()}}))}
 T=(await (await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json()).token;await refresh()}
-boot();
+window.MW={api,act,getState:()=>S,getData:()=>D,getTime:sec,getLang:()=>lang,refresh,toast};boot();
 </script>
+<script src="features.js"></script>
 </body>
 </html>
