@@ -75,12 +75,12 @@ else if(a==="start"){const ids=S.monsters.filter(m=>m.state==="idle").slice(0,3)
 else if(a==="move"){const r=await act("battle/act",{battleId:B.battleId,action:b.dataset.m});lastLog=r.log;B={...r,battleId:B.battleId}}
 await refresh()}catch(e){await refresh().catch(()=>{})}});
 setInterval(()=>{document.querySelectorAll("[data-ready]").forEach(e=>{const l=+e.dataset.ready-sec();if(l<=0)refresh();else e.textContent=fmt(l)})},1000);
-async function boot(){D=await (await fetch("/api/data")).json();const q=new URLSearchParams(location.search);let body={initData:tg?.initData||"",element:localStorage.mw_el};
+async function boot(){try{D=await (await fetch("/api/data")).json();const q=new URLSearchParams(location.search);let body={initData:tg?.initData||"",element:localStorage.mw_el};
 if(!body.initData&&q.has("dev")){let id=+localStorage.mw_dev||Math.floor(Math.random()*1e9);localStorage.mw_dev=id;body.dev={id,name:"Dev"}}
 if(!body.initData&&!body.dev){$("#v").innerHTML=`<div class="card">${t("tg")}</div>`;return}
 if(!body.element){$("#v").innerHTML=`<div class="card"><h3>${t("pick")}</h3><div class="row">`+["Fire","Water","Nature"].map(e=>`<button data-el="${e}">${t(e)}</button>`).join("")+"</div></div>";
 await new Promise(r=>document.addEventListener("click",e=>{const b=e.target.closest("[data-el]");if(b){localStorage.mw_el=body.element=b.dataset.el;r()}}))}
-T=(await (await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})).json()).token;await refresh()}
+const authRes=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const auth=await authRes.json().catch(()=>({}));if(!authRes.ok||!auth.token){$("#v").innerHTML=`<div class="card"><h3>تعذر تسجيل الدخول</h3><p class="small">${String(auth.error||"تحقق من إعدادات البوت وبيئة الخادم.")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`;return}T=auth.token;await refresh()}catch(err){console.error("MONSTER WORLD boot failed",err);$("#v").innerHTML=`<div class="card"><h3>تعذر تحميل اللعبة</h3><p class="small">${String(err?.message||"خطأ في الاتصال بالخادم")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`}}
 window.MW={api,act,getState:()=>S,getData:()=>D,getTime:sec,getLang:()=>lang,refresh,toast};boot();
 </script>
 <script src="features.js"></script>
