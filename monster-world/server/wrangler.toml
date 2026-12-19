@@ -1,0 +1,17 @@
+name = "botplay"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "../client"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "monster-world"
+database_id = "33f01d26-297f-405d-9554-71653bb9a640"
+
+# Required runtime secrets (add in Cloudflare Worker Settings; never commit values):
+# BOT_TOKEN
+# SESSION_SECRET

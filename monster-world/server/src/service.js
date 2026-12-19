@@ -1,0 +1,170 @@
+// MONSTER WORLD game service. Runs unchanged on Cloudflare D1 and on the local SQLite test shim.
+// Rules: every mutation = ONE db.batch (atomic). First statement is an idempotency-key insert.
+// CHECK / UNIQUE / PRIMARY KEY constraints abort the whole batch when a rule would be broken.
+import { PERSONALITIES, happinessNow, mood, EGGS, rngFrom, randSeed, rollBp, pickSpecies, rollGenes, addXp, stats, satietyNow, FOOD_GAIN, makeUnit, newBattle, step, rewards, usable, HABITAT_CAP_H } from "./engine.js";
+
+export class GameError extends Error { constructor(code) { super(code); this.code = code; } }
+const FOODS = ["fruit", "grain", "root", "spicy", "fungus", "rare"];
+const RATE = `CASE s.rarity WHEN 'Common' THEN 20 WHEN 'Uncommon' THEN 28 WHEN 'Rare' THEN 40 WHEN 'Epic' THEN 60 WHEN 'Legendary' THEN 90 ELSE 130 END`;
+const PEND = `(SELECT COALESCE(SUM(CAST(MIN(?1 - m.collect_ts, ${HABITAT_CAP_H*3600}) * ${RATE} * (1 + 0.05*(m.level-1)) * (1 + 0.2 * MAX(0, m.happiness - (?1 - m.happy_ts)/3600.0*2) / 100.0) / 3600.0 AS INTEGER)),0) FROM monsters m JOIN species s ON s.id = m.species_id WHERE m.owner_id = ?2 AND m.state = 'idle')`;
+const uid = () => crypto.randomUUID();
+
+export async function atomicWith(db, userId, key, response, stmts, now) {
+  if (!key) throw new GameError("idempotency_key_required");
+  const idem = db.prepare("INSERT INTO idempotency_keys (key,user_id,response,expires_at) VALUES (?,?,?,?)").bind(key, userId, JSON.stringify(response), now + 86400);
+  try { await db.batch([idem, ...stmts]); return response; }
+  catch (e) {
+    const m = String(e.message);
+    if (m.includes("idempotency_keys")) { const r = await db.prepare("SELECT response FROM idempotency_keys WHERE user_id = ? AND key = ?").bind(userId, key).first(); return { ...JSON.parse(r.response), replayed: true }; }
+    if (m.includes("eggs.slot") || m.includes("eggs.owner_id")) throw new GameError("hatchery_full");
+    if (m.includes("construction_jobs.slot") || m.includes("construction_jobs.user_id, construction_jobs.slot")) throw new GameError("builders_busy");
+    if (m.includes("construction_jobs.building") || m.includes("construction_jobs.user_id, construction_jobs.building")) throw new GameError("already_upgrading");
+    if (m.includes("island_cells")) throw new GameError("cell_occupied");
+    if (m.includes("farm_plots")) throw new GameError("plot_busy");
+    if (m.includes("pet_log")) throw new GameError("already_played");
+    if (m.includes("breed_guard")) throw new GameError("cooldown");
+    if (m.includes("evolution_log") || m.includes("ascend_log") || m.includes("claims")) throw new GameError("conflict");
+    if (m.includes("training_jobs")) throw new GameError("training_slots_full");
+    if (m.includes("construction_jobs.slot") && false) throw new GameError("x");
+    if (m.includes("CHECK")) throw new GameError("insufficient_resources");
+    if (m.includes("monster_locks")) throw new GameError("monster_locked");
+    if (m.includes("hatch_log") || m.includes("battle_rewards") || m.includes("battle_turns")) throw new GameError("conflict");
+    throw e;
+  }
+}
+
+export function createGame(db, { species, abilities, crops = [], buildingLevels = [] }) {
+  const bySp = Object.fromEntries(species.map(s => [s.id, s]));
+  const ledger = (u, type, delta, reason, ref, now) => db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) VALUES (?,?,?,?,?,?)").bind(u, type, delta, reason, ref ?? null, now);
+  const spend = (u, type, n) => [db.prepare("INSERT OR IGNORE INTO resources (user_id,type,amount) VALUES (?,?,0)").bind(u, type), db.prepare("UPDATE resources SET amount = amount - ? WHERE user_id = ? AND type = ?").bind(n, u, type)]  // row guaranteed to exist, so the CHECK(amount >= 0) always fires on overspend (a missing row used to make the UPDATE a silent no-op);
+
+  const atomic = (...a) => atomicWith(db, ...a);
+
+  return {
+    async seedData() {
+      for (const c of crops) await db.prepare("INSERT OR REPLACE INTO crops (id,name_en,name_ar,food_type,seed_price,grow_s,yield,farm_level_req) VALUES (?,?,?,?,?,?,?,?)").bind(c.id, c.en, c.ar, c.food, c.seed, c.grow, c.yield, c.lvl).run();
+      for (const b of buildingLevels) await db.prepare("INSERT OR REPLACE INTO building_levels (building,level,cost_gold,cost_mat,duration_s,island_level_req) VALUES (?,?,?,?,?,?)").bind(b.building, b.level, b.cost_gold, b.cost_mat ? JSON.stringify(b.cost_mat) : null, b.duration_s, b.island_level_req).run();
+      await db.prepare("INSERT OR REPLACE INTO egg_types (id,name_en,name_ar,incubation_s,price_gold,price_gems,purchasable) VALUES ('bred','Bred Egg','Bred Egg',0,NULL,NULL,0)").run();
+      for (const [id, e] of Object.entries(EGGS)) {
+        await db.prepare("INSERT OR REPLACE INTO egg_types (id,name_en,name_ar,incubation_s,price_gold,price_gems,purchasable) VALUES (?,?,?,?,?,?,?)").bind(id, id, id, e.inc, e.gold || null, e.gems || null, id === "starter" ? 0 : 1).run();
+        for (const [r, bp] of Object.entries(e.odds)) await db.prepare("INSERT OR REPLACE INTO egg_odds (egg_type,rarity,chance_bp) VALUES (?,?,?)").bind(id, r, bp).run();
+      } for (const s of species) await db.prepare("INSERT OR REPLACE INTO species (id,name_en,name_ar,element,element2,is_hybrid,rarity,role,base_hp,base_atk,base_def,base_spd,fav_food,dis_food,habitat,breedable) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(s.id, s.en, s.ar ?? s.en, s.el, s.el2 ?? null, s.hybrid ? 1 : 0, s.r, s.role, ...s.s, s.fav, s.dis, s.hab, s.r === "Mythic" ? 0 : 1).run(); },
+
+    async createUser({ telegramId, name, element = "Nature" }, now) {
+      const ex = await db.prepare("SELECT id FROM users WHERE telegram_id = ?").bind(telegramId).first(); if (ex) return { userId: ex.id, existing: true };
+      if (!["Fire", "Water", "Nature"].includes(element)) throw new GameError("invalid_starter_element");
+      const id = uid(), res = (t, a) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?)").bind(id, t, a);
+      await db.batch([
+        db.prepare("INSERT INTO users (id,telegram_id,display_name,energy_ts,created_at,last_seen_at) VALUES (?,?,?,?,?,?)").bind(id, telegramId, name, now, now, now),
+        res("gold", 600), res("gems", 25), res("essence", 0), ...FOODS.slice(0, 5).map(f => res("food_" + f, 20)), res("food_rare", 0),
+        db.prepare("INSERT INTO eggs (id,owner_id,egg_type,chosen_element,ready_at,slot,created_at) VALUES (?,?,?,?,?,1,?)").bind(uid(), id, "starter", element, now, now),
+        ...[["farm", 0, 0], ["hatchery", 2, 0], ["habitat", 0, 2], ["warehouse", 2, 2]].flatMap(([b, x, y]) => { const pid = uid(); return [
+          db.prepare("INSERT INTO buildings (user_id,building,level) VALUES (?,?,1)").bind(id, b),
+          db.prepare("INSERT INTO placements (id,user_id,kind,ref,x,y,w,h) VALUES (?,?,'building',?,?,?,2,2)").bind(pid, id, b, x, y),
+          ...[0, 1].flatMap(dx => [0, 1].map(dy => db.prepare("INSERT INTO island_cells (user_id,x,y,obj_id) VALUES (?,?,?,?)").bind(id, x + dx, y + dy, pid)))]; }),
+      ]);
+      return { userId: id, existing: false };
+    },
+
+    async state(userId, now) {
+      const [r, m, e, u] = await Promise.all([
+        db.prepare("SELECT type, amount FROM resources WHERE user_id = ?").bind(userId).all(),
+        db.prepare("SELECT id,species_id,level,xp,stage,stars,satiety,satiety_ts,state,condition,personality,happiness,happy_ts,friendship,breed_count,breed_ready_at FROM monsters WHERE owner_id = ? ORDER BY created_at").bind(userId).all(),
+        db.prepare("SELECT id,egg_type,ready_at,hatched FROM eggs WHERE owner_id = ? AND hatched = 0").bind(userId).all(),
+        db.prepare("SELECT wild_energy, energy_ts FROM users WHERE id = ?").bind(userId).first()]);
+      const energy = Math.min(30, u.wild_energy + Math.floor((now - u.energy_ts) / 1800) * 5);
+      return { now, resources: Object.fromEntries(r.results.map(x => [x.type, x.amount])), wildEnergy: energy, eggs: e.results,
+        monsters: m.results.map(x => ({ ...x, mood: mood(x, now), happiness: Math.round(happinessNow(x, now)), satiety: Math.round(satietyNow(x, now)), stats: stats(bySp[x.species_id], { ...x, gene_vigor: 15, gene_might: 15, gene_guard: 15, gene_swift: 15 }) })) };
+    },
+
+    async buyEgg(userId, { type, element, key }, now) {
+      const eg = EGGS[type]; if (!eg || type === "starter") throw new GameError("invalid_egg");
+      const id = uid(), res = { eggId: id, readyAt: now + eg.inc };
+      const st = [];
+      if (eg.gold) st.push(...spend(userId, "gold", eg.gold), ledger(userId, "gold", -eg.gold, "egg_" + type, id, now));
+      if (eg.gems) st.push(...spend(userId, "gems", eg.gems), ledger(userId, "gems", -eg.gems, "egg_" + type, id, now));
+      st.push(db.prepare("INSERT INTO eggs (id,owner_id,egg_type,chosen_element,ready_at,slot,created_at) VALUES (?2,?1,?3,?4,?5,(SELECT MIN(n) FROM (SELECT 1 n UNION SELECT 2) WHERE n NOT IN (SELECT slot FROM eggs WHERE owner_id = ?1 AND hatched = 0)),?6)").bind(userId, id, type, element ?? null, res.readyAt, now));
+      return atomic(userId, key, res, st, now);
+    },
+
+    async hatch(userId, { eggId, key }, now) {
+      const egg = await db.prepare("SELECT * FROM eggs WHERE id = ? AND owner_id = ?").bind(eggId, userId).first();
+      if (!egg) throw new GameError("not_found"); if (egg.hatched) throw new GameError("conflict"); if (egg.ready_at > now) throw new GameError("not_ready");
+      let seed = randSeed(), rng = rngFrom(seed), roll = 0, sp, g, pers, hue, shiny;
+      if (egg.egg_type === "bred") { const sl = JSON.parse(egg.sealed); seed = sl.seed; sp = bySp[sl.species]; g = sl.genes; pers = sl.personality; hue = sl.hue; shiny = sl.shiny; }   // outcome was rolled and sealed at breeding time
+      else { const [rarity, r0] = rollBp(EGGS[egg.egg_type].odds, rng); roll = r0; sp = pickSpecies(species, rarity, egg.chosen_element, rng); g = rollGenes(rng); pers = PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)]; hue = Math.floor(rng() * 61) - 30; shiny = rng() < 0.005 ? 1 : 0; }
+      const mid = uid();
+      const had = await db.prepare("SELECT 1 x FROM monsters WHERE owner_id = ? AND species_id = ?").bind(userId, sp.id).first();
+      const res = { monsterId: mid, species: sp.id, rarity: sp.r, personality: pers, hue, shiny: !!shiny, newSpecies: !had };
+      return atomic(userId, key, res, [
+        db.prepare("INSERT INTO hatch_log (egg_id,owner_id,egg_type,seed,roll,rarity,species_id,monster_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(eggId, userId, egg.egg_type, seed, roll, sp.r, sp.id, mid, now),
+        db.prepare("UPDATE eggs SET hatched = 1 WHERE id = ? AND owner_id = ?").bind(eggId, userId),
+        db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(mid, userId, sp.id, g.vigor, g.might, g.guard, g.swift, now, egg.egg_type, now, now, pers, hue, shiny),
+      ], now);
+    },
+
+    async pendingIncome(userId, now) { return (await db.prepare(`SELECT ${PEND} AS p`).bind(now, userId).first()).p; },
+    async collectIncome(userId, { key }, now) { // payout is computed INSIDE the batch from stored timestamps: retries and races cannot double-pay
+      const preview = await this.pendingIncome(userId, now);
+      return atomic(userId, key, { gold: preview }, [
+        db.prepare(`INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT ?3,'gold',${PEND},'habitat',NULL,?1 WHERE ${PEND} > 0`).bind(now, userId, userId),
+        db.prepare(`UPDATE resources SET amount = amount + ${PEND} WHERE user_id = ?2 AND type = 'gold'`).bind(now, userId),
+        db.prepare("UPDATE monsters SET collect_ts = ? WHERE owner_id = ? AND state = 'idle'").bind(now, userId),
+      ], now);
+    },
+
+    async feed(userId, { monsterId, food, key }, now) {
+      const m = await db.prepare("SELECT id,species_id,personality FROM monsters WHERE id = ? AND owner_id = ?").bind(monsterId, userId).first(); if (!m) throw new GameError("not_found");
+      const sp = bySp[m.species_id], f = (food ?? sp.fav).toLowerCase(); if (!FOODS.includes(f)) throw new GameError("invalid_food");
+      const gain = sp.fav.toLowerCase() === f ? FOOD_GAIN.fav * (m.personality === "greedy" ? 1.2 : 1) : sp.dis.toLowerCase() === f ? FOOD_GAIN.dis : FOOD_GAIN.neutral;
+      return atomic(userId, key, { monsterId, food: f, satietyGain: gain }, [
+        ...spend(userId, "food_" + f, 1), ledger(userId, "food_" + f, -1, "feed", monsterId, now),
+        db.prepare("UPDATE monsters SET satiety = MIN(100, MAX(0, satiety - (?1 - satiety_ts)/3600.0 * (CASE personality WHEN 'lazy' THEN 0.75 ELSE 1 END)) + ?2), satiety_ts = ?1 WHERE id = ?3 AND owner_id = ?4").bind(now, gain, monsterId, userId),
+      ], now);
+    },
+
+    async startBattle(userId, { team, key }, now) {
+      if (!Array.isArray(team) || team.length < 1 || team.length > 3 || new Set(team).size !== team.length) throw new GameError("invalid_team");
+      const rows = [];
+      for (const id of team) { const m = await db.prepare("SELECT * FROM monsters WHERE id = ? AND owner_id = ?").bind(id, userId).first(); if (!m) throw new GameError("not_found"); rows.push(m); }
+      const bid = uid(), seed = randSeed(), rng = rngFrom(seed);
+      const avg = Math.max(1, Math.round(rows.reduce((s, m) => s + m.level, 0) / rows.length));
+      const pool = species.filter(s => s.hab === "Sunpetal Isle" && ["Common", "Uncommon", "Rare"].includes(s.r));
+      const enemies = Array.from({ length: Math.max(1, team.length - 1) }, () => { const sp = pool[Math.floor(rng() * pool.length)]; return makeUnit(sp, { id: "wild_" + uid(), level: avg, stage: 1, gene_vigor: 15, gene_might: 15, gene_guard: 15, gene_swift: 15 }, abilities); });
+      const state = newBattle(seed, rows.map(m => makeUnit(bySp[m.species_id], m, abilities)), enemies);
+      const st = [db.prepare("DELETE FROM monster_locks WHERE expires_at < ?").bind(now)];
+      for (const m of rows) st.push(db.prepare("INSERT INTO monster_locks (monster_id,ref,expires_at) VALUES (?,?,?)").bind(m.id, bid, now + 900));
+      st.push(db.prepare("UPDATE monsters SET state = 'battle', state_ref = ? WHERE owner_id = ? AND id IN (" + team.map(() => "?").join(",") + ")").bind(bid, userId, ...team));
+      st.push(db.prepare("UPDATE users SET wild_energy = MIN(30, wild_energy + ((?1 - energy_ts)/1800)*5) - 1, energy_ts = CASE WHEN wild_energy + ((?1 - energy_ts)/1800)*5 >= 30 THEN ?1 ELSE energy_ts + ((?1 - energy_ts)/1800)*1800 END WHERE id = ?2").bind(now, userId));
+      st.push(db.prepare("INSERT INTO battles (id,mode,attacker_id,defender_ref,seed,state,expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)").bind(bid, "wild", userId, "sunpetal", seed, JSON.stringify(state), now + 900, now));
+      return atomic(userId, key, { battleId: bid, ...view(state) }, st, now);
+    },
+
+    async battleAct(userId, { battleId, action = "attack", key }, now) {
+      const b = await db.prepare("SELECT * FROM battles WHERE id = ? AND attacker_id = ?").bind(battleId, userId).first();
+      if (!b) throw new GameError("not_found"); if (b.status !== "active") throw new GameError("battle_over"); if (b.expires_at < now) throw new GameError("battle_expired");
+      const s = JSON.parse(b.state), ids = s.player.map(u => u.id); let log = [];
+      if (action === "surrender") { s.over = true; s.winner = "enemy"; s.turn++; } else { try { log = step(s, action); } catch (e) { throw new GameError(e.message); } }
+      const turnNo = s.turn, st = [db.prepare("INSERT INTO battle_turns (battle_id,n,actor,action,result) VALUES (?,?,?,?,?)").bind(battleId, turnNo, "p", action, JSON.stringify(log))];
+      let rw = null;
+      if (!s.over) st.push(db.prepare("UPDATE battles SET state = ?, turn = ? WHERE id = ?").bind(JSON.stringify(s), s.turn, battleId));
+      else {
+        const win = s.winner === "player"; rw = win ? { ...rewards(s.enemy[0].level), evo_mat: 1, essence: rngFrom(s.seed + ":drop")() < 0.25 ? 1 : 0 } : { gold: 0, xp: 0 };
+        st.push(db.prepare("INSERT INTO battle_rewards (battle_id) VALUES (?)").bind(battleId),
+          db.prepare("UPDATE battles SET state = ?, turn = ?, status = ?, rewarded = 1 WHERE id = ?").bind(JSON.stringify(s), s.turn, win ? "won" : "lost", battleId),
+          db.prepare("DELETE FROM monster_locks WHERE ref = ?").bind(battleId));
+        if (rw.gold) st.push(db.prepare("UPDATE resources SET amount = amount + ? WHERE user_id = ? AND type = 'gold'").bind(rw.gold, userId), ledger(userId, "gold", rw.gold, "battle_win", battleId, now));
+        const credit = (t, n) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount = amount + excluded.amount").bind(userId, t, n);
+        for (const t of ["evo_mat", "essence"]) if (rw[t]) st.push(credit(t, rw[t]), ledger(userId, t, rw[t], "battle_win", battleId, now));
+        for (const u of s.player) {
+          const m = await db.prepare("SELECT level,xp,stage,stars,personality FROM monsters WHERE id = ?").bind(u.id).first();
+          const n = win && u.hp > 0 ? addXp(m, Math.floor(rw.xp * (m.personality === "curious" ? 1.1 : 1))) : m; u.gained = n.level - m.level;
+          st.push(db.prepare("UPDATE monsters SET level = ?, xp = ?, state = 'idle', state_ref = NULL WHERE id = ? AND owner_id = ?").bind(n.level, n.xp, u.id, userId));
+        }
+      }
+      return atomic(userId, key, { battleId, log, rewards: rw, ...view(s) }, st, now);
+    },
+  };
+}
+export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id) })),
+  enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el })), active: { player: s.pi, enemy: s.ei } });

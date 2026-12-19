@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MONSTER WORLD</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#1d2b3a;--sky:#2e5d7a;--card:#fff8e7;--ink:#3b2a1a;--gold:#f2b632;--wood:#8a5a2b;--ok:#4caf50;--bad:#e8503a;--r:14px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:15px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(#2e5d7a,#6fae6a 55%,#d9c48a);color:var(--ink);min-height:100vh;padding-bottom:78px}
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:#2b1d10e6;color:#fff;font-weight:700}
+header span{background:#0003;padding:3px 10px;border-radius:99px}header .sp{flex:1}
+main{padding:12px;display:grid;gap:12px}
+.card{background:var(--card);border:3px solid var(--wood);border-radius:var(--r);padding:10px;box-shadow:0 3px 0 #0004}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mon{text-align:center;position:relative}.mon svg{width:96px;height:96px;animation:b 2.6s ease-in-out infinite}
+@keyframes b{50%{transform:translateY(-4px) scale(1.03)}}
+.bar{height:8px;border-radius:9px;background:#0002;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.bar.e i{background:var(--bad)}
+button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 14px;background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #a67a12;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #a67a12}button:disabled{opacity:.5}
+button.s{padding:5px 10px;font-size:13px}.big{width:100%;font-size:17px;padding:12px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#2b1d10;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+nav button{flex:1;margin:0 3px;background:#0000;color:#fff;box-shadow:none;border-radius:12px}nav button.on{background:var(--gold);color:var(--ink)}
+.rar{font-size:11px;padding:1px 8px;border-radius:99px;color:#fff;background:#888}
+.Uncommon{background:#4caf50}.Rare{background:#2f8fe0}.Epic{background:#9b59d0}.Legendary{background:#e0a21b}.Mythic{background:linear-gradient(90deg,#e8503a,#f2b632,#4caf50)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.log{font-size:13px;max-height:90px;overflow:auto}.toast{position:fixed;top:58px;inset-inline:12px;background:#222;color:#fff;border-radius:12px;padding:10px;z-index:9;text-align:center}
+.small{font-size:12px;opacity:.8}
+</style>
+</head>
+<body>
+<header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="lang">EN</button></header>
+<main id="v"></main>
+<nav><button data-t="island"></button><button data-t="hatch"></button><button data-t="battle"></button></nav>
+<script>
+const L={ar:{island:"🏝️ الجزيرة",hatch:"🥚 المفقس",battle:"⚔️ معركة",collect:"اجمع الذهب",feed:"أطعم",hatch_b:"افقس!",buy:"اشترِ",odds:"الاحتمالات",ready:"جاهزة",empty:"لا توجد وحوش بعد: افقس بيضتك الأولى!",pick:"اختر وحشك الأول",Fire:"نار",Water:"ماء",Nature:"طبيعة",start:"ابدأ معركة برية",attack:"هجوم",win:"فزت! 🎉",lose:"خسرت",surrender:"استسلام",newsp:"اكتشاف نوع جديد!",tg:"افتح اللعبة من داخل تيليجرام",nomon:"محتاج وحش متاح للمعركة",err:{insufficient_resources:"الموارد لا تكفي",hatchery_full:"المفقس ممتلئ",not_ready:"لم تجهز بعد",monster_locked:"الوحش مشغول",conflict:"تم تنفيذ العملية بالفعل",unauthorized:"أعد فتح اللعبة"}},
+en:{island:"🏝️ Island",hatch:"🥚 Hatchery",battle:"⚔️ Battle",collect:"Collect gold",feed:"Feed",hatch_b:"Hatch!",buy:"Buy",odds:"Odds",ready:"Ready",empty:"No monsters yet: hatch your first egg!",pick:"Pick your first monster",Fire:"Fire",Water:"Water",Nature:"Nature",start:"Start wild battle",attack:"Attack",win:"Victory! 🎉",lose:"Defeat",surrender:"Surrender",newsp:"New species discovered!",tg:"Open the game from inside Telegram",nomon:"You need an idle monster to fight",err:{insufficient_resources:"Not enough resources",hatchery_full:"Hatchery is full",not_ready:"Not ready yet",monster_locked:"Monster is busy",conflict:"Already done",unauthorized:"Please reopen the game"}}};
+const COL={Fire:["#e8503a","#ffb347"],Water:["#2f8fe0","#8fd8f2"],Earth:["#9a6b3f","#6e8b3d"],Air:["#8fd3c8","#e9f7f4"],Electric:["#f4c20d","#6a5cff"],Ice:["#9cd8f5","#e6f6ff"],Nature:["#4caf50","#c5e063"],Shadow:["#5b3f8c","#1e1630"],Light:["#ffe08a","#fff"],Arcane:["#c04bd6","#4fd1c5"]};
+let lang=localStorage.mw_lang||"ar",tab="island",T,S,D,off=0,B=null,toastT;const t=k=>L[lang][k]??k,$=s=>document.querySelector(s);
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+function toast(m){clearTimeout(toastT);let e=$(".toast");if(!e){e=document.createElement("div");e.className="toast";document.body.append(e)}e.textContent=m;toastT=setTimeout(()=>e.remove(),2600)}
+async function api(p,body){const r=await fetch("/api/"+p,{method:body?"POST":"GET",headers:{"content-type":"application/json",authorization:"Bearer "+T,"idempotency-key":crypto.randomUUID()},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw j;return j}
+async function act(p,b){try{return await api(p,b)}catch(e){toast(t("err")[e.error]||e.error);throw e}}
+const nm=id=>lang==="ar"?D.species[id].ar:D.species[id].en;
+function art(id){const s=D.species[id],[a,b]=COL[s.el],h=s.role,ears=h==="tank"?`<ellipse cx="30" cy="30" rx="9" ry="9" fill="${a}"/><ellipse cx="70" cy="30" rx="9" ry="9" fill="${a}"/>`:h==="assassin"||h==="striker"?`<path d="M28 34L34 8L46 30ZM72 34L66 8L54 30Z" fill="${a}"/>`:h==="mage"?`<circle cx="50" cy="8" r="6" fill="${b}"/><path d="M38 28L50 4L62 28Z" fill="${a}"/>`:`<path d="M30 36Q22 10 42 28ZM70 36Q78 10 58 28Z" fill="${a}"/>`;
+return`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="26" ry="6" fill="#0003"/><ellipse cx="50" cy="62" rx="${h==="tank"?36:30}" ry="${h==="speedster"?26:30}" fill="${a}"/><ellipse cx="50" cy="70" rx="18" ry="16" fill="${b}"/>${ears}<circle cx="38" cy="52" r="7" fill="#fff"/><circle cx="62" cy="52" r="7" fill="#fff"/><circle cx="39" cy="53" r="3.5" fill="#222"/><circle cx="63" cy="53" r="3.5" fill="#222"/><path d="M43 64Q50 70 57 64" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`}
+const tag=id=>`<span class="rar ${D.species[id].r}">${D.species[id].r}</span>`;
+const sec=()=>Math.floor(Date.now()/1000)+off;
+function head(){const r=S.resources;$("#g").textContent="🪙 "+r.gold;$("#m").textContent="💎 "+r.gems;$("#e").textContent="⚡ "+S.wildEnergy}
+async function refresh(){S=await api("state");off=S.now-Math.floor(Date.now()/1000);head();render()}
+function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lang").textContent=lang==="ar"?"EN":"ع";
+document.querySelectorAll("nav button").forEach(b=>{b.textContent=t(b.dataset.t);b.classList.toggle("on",b.dataset.t===tab)});
+$("#v").innerHTML=tab==="island"?island():tab==="hatch"?hatch():battle()}
+function island(){const m=S.monsters;if(!m.length)return`<div class="card">${t("empty")}</div>`;
+return`<button class="big" data-a="collect" ${S.pending?"":"disabled"}>🪙 ${t("collect")} (+${S.pending})</button><div class="grid">`+m.map(x=>`<div class="card mon">${art(x.species_id)}<b>${nm(x.species_id)}</b> ${tag(x.species_id)}<div class="small">Lv ${x.level} · XP ${x.xp}</div><div class="bar"><i style="width:${x.satiety}%"></i></div><button class="s" data-a="feed" data-id="${x.id}">🍎 ${t("feed")}</button></div>`).join("")+"</div>"}
+function hatch(){const now=sec();let h=S.eggs.map(e=>{const left=e.ready_at-now;return`<div class="card row"><span>🥚 ${e.egg_type}</span>${left<=0?`<button data-a="hatch" data-id="${e.id}">${t("hatch_b")}</button>`:`<b data-ready="${e.ready_at}">${fmt(left)}</b>`}</div>`}).join("");
+h+=Object.entries(D.eggs).map(([k,e])=>`<div class="card"><div class="row"><b>🥚 ${k}</b><button class="s" data-a="buy" data-k="${k}">${t("buy")} ${e.gold?"🪙"+e.gold:"💎"+e.gems}</button></div><div class="small">${t("odds")}: ${Object.entries(e.odds).map(([r,bp])=>r+" "+bp/100+"%").join(" · ")}</div></div>`).join("");return h}
+const fmt=s=>s>=3600?Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function battle(){if(B&&!B.over){const p=B.player[B.active.player],e=B.enemy[B.active.enemy];
+return`<div class="card"><div class="row"><b>${e.name} Lv${e.level}</b><span>${e.el}</span></div><div class="bar e"><i style="width:${e.hp/e.maxhp*100}%"></i></div>
+<div class="row"><b>${p.name} Lv${p.level}</b><span>${p.hp}/${p.maxhp}</span></div><div class="bar"><i style="width:${p.hp/p.maxhp*100}%"></i></div></div>
+<div class="card row"><button data-a="move" data-m="attack">⚔️ ${t("attack")}</button>${p.abilities.map(a=>`<button data-a="move" data-m="${a}">✨ ${D.abilities[a]}</button>`).join("")}<button class="s" data-a="move" data-m="surrender">🏳️ ${t("surrender")}</button></div><div class="card log">${logTxt()}</div>`}
+const res=B?`<div class="card"><h3>${B.winner==="player"?t("win"):t("lose")}</h3>${B.rewards?.gold?`🪙 +${B.rewards.gold} · XP +${B.rewards.xp}`:""}</div>`:"";
+return res+`<button class="big" data-a="start">${t("start")}</button>`}
+let lastLog=[];const logTxt=()=>lastLog.map(l=>l.burn?"🔥":`${l.who==="p"?"▶":"◀"} ${l.move}${l.dmg?` −${l.dmg}${l.em>1?" ⬆":l.em<1?" ⬇":""}${l.crit?" 💥":""}`:l.heal?" ♥":""}`).join("<br>");
+document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}
+const b=ev.target.closest("[data-a]");if(!b)return;b.disabled=true;try{const a=b.dataset.a;
+if(a==="collect"){await act("collect",{})}
+else if(a==="feed"){await act("feed",{monsterId:b.dataset.id})}
+else if(a==="buy"){await act("egg/buy",{type:b.dataset.k})}
+else if(a==="hatch"){const r=await act("egg/hatch",{eggId:b.dataset.id});toast((r.newSpecies?t("newsp")+" ":"")+nm(r.species)+" · "+r.rarity);tab="island"}
+else if(a==="start"){const ids=S.monsters.filter(m=>m.state==="idle").slice(0,3).map(m=>m.id);if(!ids.length)return toast(t("nomon"));B=await act("battle/start",{team:ids});lastLog=[]}
+else if(a==="move"){const r=await act("battle/act",{battleId:B.battleId,action:b.dataset.m});lastLog=r.log;B={...r,battleId:B.battleId}}
+await refresh()}catch(e){await refresh().catch(()=>{})}});
+setInterval(()=>{document.querySelectorAll("[data-ready]").forEach(e=>{const l=+e.dataset.ready-sec();if(l<=0)refresh();else e.textContent=fmt(l)})},1000);
+async function boot(){try{D=await (await fetch("/api/data")).json();const q=new URLSearchParams(location.search);let body={initData:tg?.initData||"",element:localStorage.mw_el};
+if(!body.initData&&q.has("dev")){let id=+localStorage.mw_dev||Math.floor(Math.random()*1e9);localStorage.mw_dev=id;body.dev={id,name:"Dev"}}
+if(!body.initData&&!body.dev){$("#v").innerHTML=`<div class="card">${t("tg")}</div>`;return}
+if(!body.element){$("#v").innerHTML=`<div class="card"><h3>${t("pick")}</h3><div class="row">`+["Fire","Water","Nature"].map(e=>`<button data-el="${e}">${t(e)}</button>`).join("")+"</div></div>";
+await new Promise(r=>document.addEventListener("click",e=>{const b=e.target.closest("[data-el]");if(b){localStorage.mw_el=body.element=b.dataset.el;r()}}))}
+const authRes=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const auth=await authRes.json().catch(()=>({}));if(!authRes.ok||!auth.token){$("#v").innerHTML=`<div class="card"><h3>تعذر تسجيل الدخول</h3><p class="small">${String(auth.error||"تحقق من إعدادات البوت وبيئة الخادم.")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`;return}T=auth.token;await refresh()}catch(err){console.error("MONSTER WORLD boot failed",err);$("#v").innerHTML=`<div class="card"><h3>تعذر تحميل اللعبة</h3><p class="small">${String(err?.message||"خطأ في الاتصال بالخادم")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`}}
+window.MW={api,act,getState:()=>S,getData:()=>D,getTime:sec,getLang:()=>lang,refresh,toast};boot();
+</script>
+<script src="features.js"></script>
+</body>
+</html>

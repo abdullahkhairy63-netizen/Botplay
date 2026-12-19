@@ -1,0 +1,114 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { d1Shim } from "./d1shim.mjs";
+import { createGame } from "../src/service.js";
+import { EGGS, rngFrom, rollBp, newBattle, step, makeUnit } from "../src/engine.js";
+
+const root = new URL("../../", import.meta.url);
+const species = JSON.parse(readFileSync(new URL("data/species.json", root))).species;
+const abilities = JSON.parse(readFileSync(new URL("data/abilities.json", root))).abilities;
+const crops = JSON.parse(readFileSync(new URL("data/crops.json", root))).crops, buildingLevels = JSON.parse(readFileSync(new URL("data/building_levels.json", root))).building_levels;
+const fresh = async () => { const db = d1Shim(); db.exec(readFileSync(new URL("db/schema.sql", root), "utf8")); const g = createGame(db, { species, abilities, crops, buildingLevels }); await g.seedData(); return { db, g }; };
+const T0 = 1_800_000_000; let n = 0; const k = () => "key" + (++n);
+const rows = []; const test = async (name, fn) => { try { await fn(); rows.push(["PASS", name]); } catch (e) { rows.push(["FAIL", name, e.stack.split("\n").slice(0, 3).join(" | ")]); } };
+const gold = async (db, u) => (await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(u).first()).amount;
+const err = async p => { try { await p; return null; } catch (e) { return e.code ?? e.message; } };
+
+await test("published egg odds sum to exactly 100% for every egg type", () => { for (const [t, e] of Object.entries(EGGS)) assert.equal(Object.values(e.odds).reduce((a, b) => a + b, 0), 10000, t); });
+
+await test("wild egg: 200k seeded rolls match published odds within 0.5 percentage points", () => {
+  const c = {}; for (let i = 0; i < 200000; i++) { const [r] = rollBp(EGGS.wild.odds, rngFrom("s" + i)); c[r] = (c[r] || 0) + 1; }
+  for (const [r, bp] of Object.entries(EGGS.wild.odds)) assert.ok(Math.abs((c[r] || 0) / 2000 - bp / 100) < 0.5, `${r}: ${((c[r]||0)/2000).toFixed(2)}% vs ${bp/100}%`);
+});
+
+await test("new user gets free starter egg; hatch gives a Common of the chosen element; hatch is logged & replayable", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 1, name: "A", element: "Fire" }, T0);
+  assert.equal((await g.createUser({ telegramId: 1, name: "A" }, T0)).existing, true);
+  const egg = (await g.state(userId, T0)).eggs[0]; const r = await g.hatch(userId, { eggId: egg.id, key: k() }, T0);
+  assert.equal(r.species, "emberpup"); assert.equal(r.rarity, "Common");
+  const log = await db.prepare("SELECT seed,roll,species_id FROM hatch_log WHERE egg_id=?").bind(egg.id).first();
+  const [rar, roll] = rollBp(EGGS.starter.odds, rngFrom(log.seed)); assert.equal(roll, log.roll); assert.equal(rar, "Common");
+});
+
+await test("buy egg: charged once, replayed key does not double-charge, poor player is rejected with no side effects", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 2, name: "B" }, T0);
+  const key = k(); const a = await g.buyEgg(userId, { type: "wild", key }, T0), b = await g.buyEgg(userId, { type: "wild", key }, T0);
+  assert.equal(b.replayed, true); assert.equal(a.eggId, b.eggId); assert.equal(await gold(db, userId), 400);
+  await db.prepare("UPDATE resources SET amount=100 WHERE user_id=? AND type='gold'").bind(userId).run();
+  const before = (await db.prepare("SELECT COUNT(*) c FROM eggs").first()).c;
+  assert.equal(await err(g.buyEgg(userId, { type: "wild", key: k() }, T0)), "insufficient_resources");
+  assert.equal((await db.prepare("SELECT COUNT(*) c FROM eggs").first()).c, before); assert.equal(await gold(db, userId), 100);
+});
+
+await test("race: 10 parallel egg purchases with 3 eggs of gold and 2 hatchery slots -> never negative gold, never more than the free slots", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 3, name: "C" }, T0);
+  const egg = (await g.state(userId, T0)).eggs[0]; await g.hatch(userId, { eggId: egg.id, key: k() }, T0); // free slot 1
+  const res = await Promise.all(Array.from({ length: 10 }, () => g.buyEgg(userId, { type: "wild", key: k() }, T0).then(() => "ok", e => e.code)));
+  const ok = res.filter(x => x === "ok").length, open = (await db.prepare("SELECT COUNT(*) c FROM eggs WHERE owner_id=? AND hatched=0").bind(userId).first()).c;
+  assert.equal(ok, 2); assert.equal(open, 2); assert.equal(await gold(db, userId), 200); assert.ok(res.includes("hatchery_full"));
+});
+
+await test("race: 5 parallel hatches of one egg -> exactly one monster", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 4, name: "D" }, T0);
+  const egg = (await g.state(userId, T0)).eggs[0];
+  const res = await Promise.all(Array.from({ length: 5 }, () => g.hatch(userId, { eggId: egg.id, key: k() }, T0).then(() => "ok", e => e.code)));
+  assert.equal(res.filter(x => x === "ok").length, 1); assert.equal((await db.prepare("SELECT COUNT(*) c FROM monsters WHERE owner_id=?").bind(userId).first()).c, 1);
+});
+
+await test("ownership + timers: cannot hatch someone else's egg or an unfinished egg", async () => {
+  const { g } = await fresh(); const a = (await g.createUser({ telegramId: 5, name: "E" }, T0)).userId, b = (await g.createUser({ telegramId: 6, name: "F" }, T0)).userId;
+  const egg = (await g.state(a, T0)).eggs[0]; assert.equal(await err(g.hatch(b, { eggId: egg.id, key: k() }, T0)), "not_found");
+  const w = await g.buyEgg(a, { type: "wild", key: k() }, T0); assert.equal(await err(g.hatch(a, { eggId: w.eggId, key: k() }, T0 + 60)), "not_ready");
+  assert.ok(!(await err(g.hatch(a, { eggId: w.eggId, key: k() }, T0 + 1800))));
+});
+
+await test("habitat income: server-computed, capped at 8h, 10 parallel collects pay exactly once", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 7, name: "G", element: "Nature" }, T0);
+  await g.hatch(userId, { eggId: (await g.state(userId, T0)).eggs[0].id, key: k() }, T0);
+  assert.equal(await g.pendingIncome(userId, T0 + 3600), 20);
+  assert.equal(await g.pendingIncome(userId, T0 + 3600 * 100), 160);               // 8h cap x 20 gold/h
+  const res = await Promise.all(Array.from({ length: 10 }, () => g.collectIncome(userId, { key: k() }, T0 + 7200).then(() => "ok", e => e.code)));
+  assert.equal(await gold(db, userId), 600 + 40);                                   // exactly 2h x 20, once
+  assert.equal(await g.pendingIncome(userId, T0 + 7200), 0);
+});
+
+await test("feeding: satiety rises by preference, food is consumed, empty storage is rejected", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 8, name: "H", element: "Nature" }, T0);
+  await g.hatch(userId, { eggId: (await g.state(userId, T0)).eggs[0].id, key: k() }, T0);
+  const m = (await g.state(userId, T0)).monsters[0];                               // sproutle: favorite Root
+  await db.prepare("UPDATE monsters SET personality = 'playful' WHERE id = ?").bind(m.id).run();   // personality is random at hatch; pin it so the arithmetic below is exact
+  await g.feed(userId, { monsterId: m.id, key: k() }, T0 + 3600 * 10);
+  const s = (await db.prepare("SELECT satiety FROM monsters WHERE id=?").bind(m.id).first()).satiety; assert.equal(s, 80 - 10 + 10);
+  assert.equal((await g.state(userId, T0)).resources.food_root, 19);
+  await db.prepare("UPDATE resources SET amount=0 WHERE user_id=? AND type='food_root'").bind(userId).run();
+  assert.equal(await err(g.feed(userId, { monsterId: m.id, key: k() }, T0)), "insufficient_resources");
+});
+
+await test("battle: server-side result, locks, energy, rewards paid once, no actions after the end, no double-act race", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 9, name: "I", element: "Nature" }, T0);
+  const intruder = (await g.createUser({ telegramId: 10, name: "J" }, T0)).userId;
+  await g.hatch(userId, { eggId: (await g.state(userId, T0)).eggs[0].id, key: k() }, T0);
+  const m = (await g.state(userId, T0)).monsters[0];
+  assert.equal(await err(g.startBattle(intruder, { team: [m.id], key: k() }, T0)), "not_found");   // can't use others' monsters
+  const b = await g.startBattle(userId, { team: [m.id], key: k() }, T0);
+  assert.equal(await err(g.startBattle(userId, { team: [m.id], key: k() }, T0)), "monster_locked");  // one battle at a time
+  assert.equal((await g.state(userId, T0)).wildEnergy, 29);
+  const first = await Promise.all([1, 2].map(() => g.battleAct(userId, { battleId: b.battleId, action: "attack", key: k() }, T0 + 1).then(() => "ok", e => e.code)));
+  assert.deepEqual(first.sort(), ["conflict", "ok"]);                                                 // concurrent double action: one wins
+  let r; for (let i = 0; i < 30 && !r?.over; i++) r = await g.battleAct(userId, { battleId: b.battleId, action: "attack", key: k() }, T0 + 2 + i);
+  assert.equal(r.over, true); const goldNow = await gold(db, userId);
+  assert.equal(goldNow, 600 + (r.winner === "player" ? r.rewards.gold : 0));
+  assert.equal(await err(g.battleAct(userId, { battleId: b.battleId, action: "attack", key: k() }, T0 + 99)), "battle_over");
+  assert.equal((await db.prepare("SELECT COUNT(*) c FROM monster_locks").first()).c, 0);
+  assert.equal((await db.prepare("SELECT state FROM monsters WHERE id=?").bind(m.id).first()).state, "idle");
+  assert.ok(!(await err(g.startBattle(userId, { team: [m.id], key: k() }, T0 + 100))));              // free again
+});
+
+await test("engine determinism: same seed + same choices = identical battle", () => {
+  const mk = () => { const sp = species.find(s => s.id === "emberpup"), en = species.find(s => s.id === "pebbleroo"), m = { id: "x", level: 5, stage: 1, gene_vigor: 10, gene_might: 20, gene_guard: 5, gene_swift: 25 };
+    return newBattle("seed-1", [makeUnit(sp, m, abilities)], [makeUnit(en, { ...m, id: "y" }, abilities)]); };
+  const a = mk(), b = mk(); while (!a.over) { step(a, "attack"); step(b, "attack"); } assert.deepEqual(a, b);
+});
+
+for (const r of rows) console.log(r[0], "-", r[1], r[2] ? "\n   " + r[2] : "");
+const bad = rows.filter(r => r[0] === "FAIL").length; console.log(`\n${rows.length - bad}/${rows.length} passed`); process.exit(bad ? 1 : 0);

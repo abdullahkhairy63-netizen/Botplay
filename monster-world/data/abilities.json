@@ -1,0 +1,605 @@
+{
+ "_note": "DRAFT v0.1. power is % of ATK (0 = non-damaging). effect grammar: name:value[:turns], comma = multiple. Stage-2/3 abilities still to design.",
+ "abilities": [
+  {
+   "id": "ember_dash",
+   "en": "Ember Dash",
+   "el": "Fire",
+   "power": 95,
+   "cd": 1,
+   "effect": "haste_self:1",
+   "species": "emberpup",
+   "stage": 1
+  },
+  {
+   "id": "cinder_bite",
+   "en": "Cinder Bite",
+   "el": "Fire",
+   "power": 110,
+   "cd": 3,
+   "effect": "burn:30",
+   "species": "emberpup",
+   "stage": 1
+  },
+  {
+   "id": "ash_cloud",
+   "en": "Ash Cloud",
+   "el": "Fire",
+   "power": 60,
+   "cd": 2,
+   "effect": "acc_down_enemies:15:2",
+   "species": "cinderwyrm",
+   "stage": 1
+  },
+  {
+   "id": "spreading_flame",
+   "en": "Spreading Flame",
+   "el": "Fire",
+   "power": 100,
+   "cd": 3,
+   "effect": "burn:100,spread_adjacent",
+   "species": "cinderwyrm",
+   "stage": 1
+  },
+  {
+   "id": "solar_plume",
+   "en": "Solar Plume",
+   "el": "Fire",
+   "power": 130,
+   "cd": 3,
+   "effect": "aoe",
+   "species": "pyrovane",
+   "stage": 1
+  },
+  {
+   "id": "rebirth_flame",
+   "en": "Rebirth Flame",
+   "el": "Fire",
+   "power": 0,
+   "cd": 5,
+   "effect": "heal_self:40",
+   "species": "pyrovane",
+   "stage": 1
+  },
+  {
+   "id": "bubble_guard",
+   "en": "Bubble Guard",
+   "el": "Water",
+   "power": 0,
+   "cd": 3,
+   "effect": "shield_self:20pct_maxhp",
+   "species": "bubbleback",
+   "stage": 1
+  },
+  {
+   "id": "splash_bump",
+   "en": "Splash Bump",
+   "el": "Water",
+   "power": 85,
+   "cd": 0,
+   "effect": "",
+   "species": "bubbleback",
+   "stage": 1
+  },
+  {
+   "id": "healing_tide",
+   "en": "Healing Tide",
+   "el": "Water",
+   "power": 0,
+   "cd": 3,
+   "effect": "heal_ally:25",
+   "species": "tidecaller",
+   "stage": 1
+  },
+  {
+   "id": "cleansing_rain",
+   "en": "Cleansing Rain",
+   "el": "Water",
+   "power": 0,
+   "cd": 4,
+   "effect": "cleanse_team",
+   "species": "tidecaller",
+   "stage": 1
+  },
+  {
+   "id": "thorn_wave",
+   "en": "Thorn Wave",
+   "el": "Water",
+   "power": 90,
+   "cd": 2,
+   "effect": "aoe",
+   "species": "leviathorn",
+   "stage": 1
+  },
+  {
+   "id": "abyssal_crash",
+   "en": "Abyssal Crash",
+   "el": "Water",
+   "power": 140,
+   "cd": 4,
+   "effect": "",
+   "species": "leviathorn",
+   "stage": 1
+  },
+  {
+   "id": "rock_hop",
+   "en": "Rock Hop",
+   "el": "Earth",
+   "power": 90,
+   "cd": 1,
+   "effect": "",
+   "species": "pebbleroo",
+   "stage": 1
+  },
+  {
+   "id": "stone_skin",
+   "en": "Stone Skin",
+   "el": "Earth",
+   "power": 0,
+   "cd": 3,
+   "effect": "def_up_self:30:3",
+   "species": "pebbleroo",
+   "stage": 1
+  },
+  {
+   "id": "taunting_roar",
+   "en": "Taunting Roar",
+   "el": "Earth",
+   "power": 0,
+   "cd": 3,
+   "effect": "taunt:2",
+   "species": "mossgolem",
+   "stage": 1
+  },
+  {
+   "id": "moss_blanket",
+   "en": "Moss Blanket",
+   "el": "Earth",
+   "power": 0,
+   "cd": 4,
+   "effect": "shield_team:10pct_maxhp",
+   "species": "mossgolem",
+   "stage": 1
+  },
+  {
+   "id": "fissure_fang",
+   "en": "Fissure Fang",
+   "el": "Earth",
+   "power": 110,
+   "cd": 2,
+   "effect": "",
+   "species": "terragnash",
+   "stage": 1
+  },
+  {
+   "id": "armor_shatter",
+   "en": "Armor Shatter",
+   "el": "Earth",
+   "power": 100,
+   "cd": 3,
+   "effect": "def_down:30:3",
+   "species": "terragnash",
+   "stage": 1
+  },
+  {
+   "id": "gust_dart",
+   "en": "Gust Dart",
+   "el": "Air",
+   "power": 90,
+   "cd": 1,
+   "effect": "",
+   "species": "zephyrling",
+   "stage": 1
+  },
+  {
+   "id": "tailwind",
+   "en": "Tailwind",
+   "el": "Air",
+   "power": 0,
+   "cd": 4,
+   "effect": "spd_up_team:20:3",
+   "species": "zephyrling",
+   "stage": 1
+  },
+  {
+   "id": "wind_wall",
+   "en": "Wind Wall",
+   "el": "Air",
+   "power": 0,
+   "cd": 3,
+   "effect": "shield_self:15pct_maxhp",
+   "species": "galeowl",
+   "stage": 1
+  },
+  {
+   "id": "turn_twist",
+   "en": "Turn Twist",
+   "el": "Air",
+   "power": 70,
+   "cd": 4,
+   "effect": "delay_enemy_action",
+   "species": "galeowl",
+   "stage": 1
+  },
+  {
+   "id": "diving_strike",
+   "en": "Diving Strike",
+   "el": "Air",
+   "power": 120,
+   "cd": 2,
+   "effect": "crit_chance_up_self:15:1",
+   "species": "stormtalon",
+   "stage": 1
+  },
+  {
+   "id": "hurricane_slash",
+   "en": "Hurricane Slash",
+   "el": "Air",
+   "power": 130,
+   "cd": 4,
+   "effect": "",
+   "species": "stormtalon",
+   "stage": 1
+  },
+  {
+   "id": "static_zap",
+   "en": "Static Zap",
+   "el": "Electric",
+   "power": 90,
+   "cd": 1,
+   "effect": "stun:20",
+   "species": "sparkit",
+   "stage": 1
+  },
+  {
+   "id": "shock_tail",
+   "en": "Shock Tail",
+   "el": "Electric",
+   "power": 100,
+   "cd": 3,
+   "effect": "stun:50",
+   "species": "sparkit",
+   "stage": 1
+  },
+  {
+   "id": "charge_surge",
+   "en": "Charge Surge",
+   "el": "Electric",
+   "power": 0,
+   "cd": 3,
+   "effect": "haste_ally:2",
+   "species": "thundermane",
+   "stage": 1
+  },
+  {
+   "id": "roar_of_thunder",
+   "en": "Roar of Thunder",
+   "el": "Electric",
+   "power": 90,
+   "cd": 4,
+   "effect": "aoe,stun:25",
+   "species": "thundermane",
+   "stage": 1
+  },
+  {
+   "id": "chain_lightning",
+   "en": "Chain Lightning",
+   "el": "Electric",
+   "power": 100,
+   "cd": 3,
+   "effect": "chain:3",
+   "species": "voltarch",
+   "stage": 1
+  },
+  {
+   "id": "overload",
+   "en": "Overload",
+   "el": "Electric",
+   "power": 150,
+   "cd": 5,
+   "effect": "recoil:10",
+   "species": "voltarch",
+   "stage": 1
+  },
+  {
+   "id": "chill_peck",
+   "en": "Chill Peck",
+   "el": "Ice",
+   "power": 85,
+   "cd": 0,
+   "effect": "freeze:10",
+   "species": "frostnib",
+   "stage": 1
+  },
+  {
+   "id": "frost_breath",
+   "en": "Frost Breath",
+   "el": "Ice",
+   "power": 95,
+   "cd": 3,
+   "effect": "freeze:25",
+   "species": "frostnib",
+   "stage": 1
+  },
+  {
+   "id": "ice_shield",
+   "en": "Ice Shield",
+   "el": "Ice",
+   "power": 0,
+   "cd": 3,
+   "effect": "shield_ally_pair:15pct_maxhp",
+   "species": "glaciursa",
+   "stage": 1
+  },
+  {
+   "id": "polar_slam",
+   "en": "Polar Slam",
+   "el": "Ice",
+   "power": 110,
+   "cd": 3,
+   "effect": "slow:30:2",
+   "species": "glaciursa",
+   "stage": 1
+  },
+  {
+   "id": "aurora_veil",
+   "en": "Aurora Veil",
+   "el": "Ice",
+   "power": 0,
+   "cd": 4,
+   "effect": "evade_up_team:15:3",
+   "species": "auroraith",
+   "stage": 1
+  },
+  {
+   "id": "deep_freeze",
+   "en": "Deep Freeze",
+   "el": "Ice",
+   "power": 100,
+   "cd": 4,
+   "effect": "freeze:60",
+   "species": "auroraith",
+   "stage": 1
+  },
+  {
+   "id": "leaf_whip",
+   "en": "Leaf Whip",
+   "el": "Nature",
+   "power": 90,
+   "cd": 0,
+   "effect": "",
+   "species": "sproutle",
+   "stage": 1
+  },
+  {
+   "id": "seed_mend",
+   "en": "Seed Mend",
+   "el": "Nature",
+   "power": 0,
+   "cd": 3,
+   "effect": "heal_self:20",
+   "species": "sproutle",
+   "stage": 1
+  },
+  {
+   "id": "thorn_coat",
+   "en": "Thorn Coat",
+   "el": "Nature",
+   "power": 0,
+   "cd": 3,
+   "effect": "reflect_up_self:15:3",
+   "species": "thornfawn",
+   "stage": 1
+  },
+  {
+   "id": "brambler_kick",
+   "en": "Brambler Kick",
+   "el": "Nature",
+   "power": 100,
+   "cd": 2,
+   "effect": "",
+   "species": "thornfawn",
+   "stage": 1
+  },
+  {
+   "id": "venom_bloom",
+   "en": "Venom Bloom",
+   "el": "Nature",
+   "power": 80,
+   "cd": 2,
+   "effect": "poison:1_stack",
+   "species": "sylvarch",
+   "stage": 1
+  },
+  {
+   "id": "verdant_aid",
+   "en": "Verdant Aid",
+   "el": "Nature",
+   "power": 0,
+   "cd": 3,
+   "effect": "regen_team:3pct:3",
+   "species": "sylvarch",
+   "stage": 1
+  },
+  {
+   "id": "dust_of_dusk",
+   "en": "Dust of Dusk",
+   "el": "Shadow",
+   "power": 50,
+   "cd": 2,
+   "effect": "acc_down_enemy:20:2",
+   "species": "gloomoth",
+   "stage": 1
+  },
+  {
+   "id": "dim_wings",
+   "en": "Dim Wings",
+   "el": "Shadow",
+   "power": 90,
+   "cd": 1,
+   "effect": "",
+   "species": "gloomoth",
+   "stage": 1
+  },
+  {
+   "id": "shade_step",
+   "en": "Shade Step",
+   "el": "Shadow",
+   "power": 0,
+   "cd": 3,
+   "effect": "evade_next,atk_up_self:25:2",
+   "species": "duskavel",
+   "stage": 1
+  },
+  {
+   "id": "twilight_fang",
+   "en": "Twilight Fang",
+   "el": "Shadow",
+   "power": 125,
+   "cd": 2,
+   "effect": "",
+   "species": "duskavel",
+   "stage": 1
+  },
+  {
+   "id": "soul_drain",
+   "en": "Soul Drain",
+   "el": "Shadow",
+   "power": 110,
+   "cd": 2,
+   "effect": "lifesteal:20",
+   "species": "nyxalis",
+   "stage": 1
+  },
+  {
+   "id": "terror_veil",
+   "en": "Terror Veil",
+   "el": "Shadow",
+   "power": 60,
+   "cd": 4,
+   "effect": "fear_enemies:20:2",
+   "species": "nyxalis",
+   "stage": 1
+  },
+  {
+   "id": "glow_pulse",
+   "en": "Glow Pulse",
+   "el": "Light",
+   "power": 70,
+   "cd": 1,
+   "effect": "heal_ally:10",
+   "species": "lumifin",
+   "stage": 1
+  },
+  {
+   "id": "purify",
+   "en": "Purify",
+   "el": "Light",
+   "power": 0,
+   "cd": 3,
+   "effect": "cleanse_ally",
+   "species": "lumifin",
+   "stage": 1
+  },
+  {
+   "id": "dawn_antlers",
+   "en": "Dawn Antlers",
+   "el": "Light",
+   "power": 100,
+   "cd": 2,
+   "effect": "",
+   "species": "sunstag",
+   "stage": 1
+  },
+  {
+   "id": "radiant_boost",
+   "en": "Radiant Boost",
+   "el": "Light",
+   "power": 0,
+   "cd": 4,
+   "effect": "atk_up_team:20:3",
+   "species": "sunstag",
+   "stage": 1
+  },
+  {
+   "id": "halo_barrier",
+   "en": "Halo Barrier",
+   "el": "Light",
+   "power": 0,
+   "cd": 4,
+   "effect": "dmg_reduce_team:25:3",
+   "species": "halovern",
+   "stage": 1
+  },
+  {
+   "id": "blessing_light",
+   "en": "Blessing Light",
+   "el": "Light",
+   "power": 80,
+   "cd": 3,
+   "effect": "heal_team:15",
+   "species": "halovern",
+   "stage": 1
+  },
+  {
+   "id": "rune_spark",
+   "en": "Rune Spark",
+   "el": "Arcane",
+   "power": 90,
+   "cd": 0,
+   "effect": "",
+   "species": "runeling",
+   "stage": 1
+  },
+  {
+   "id": "minor_ward",
+   "en": "Minor Ward",
+   "el": "Arcane",
+   "power": 0,
+   "cd": 3,
+   "effect": "shield_ally:10pct_maxhp",
+   "species": "runeling",
+   "stage": 1
+  },
+  {
+   "id": "sigil_mark",
+   "en": "Sigil Mark",
+   "el": "Arcane",
+   "power": 60,
+   "cd": 2,
+   "effect": "mark:dmg_taken_up:20:3",
+   "species": "sigilcat",
+   "stage": 1
+  },
+  {
+   "id": "mimic_claw",
+   "en": "Mimic Claw",
+   "el": "Arcane",
+   "power": 0,
+   "cd": 3,
+   "effect": "copy_last_enemy_ability:70",
+   "species": "sigilcat",
+   "stage": 1
+  },
+  {
+   "id": "time_warp",
+   "en": "Time Warp",
+   "el": "Arcane",
+   "power": 0,
+   "cd": 5,
+   "effect": "extra_turn_ally",
+   "species": "aeonyx",
+   "stage": 1
+  },
+  {
+   "id": "chrono_rift",
+   "en": "Chrono Rift",
+   "el": "Arcane",
+   "power": 130,
+   "cd": 4,
+   "effect": "reset_ally_cooldowns",
+   "species": "aeonyx",
+   "stage": 1
+  }
+ ]
+}

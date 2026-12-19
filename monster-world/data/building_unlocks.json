@@ -1,0 +1,35 @@
+{
+ "_note": "DRAFT. New buildings are constructed (level 1) at a chosen position. unlock = island level.",
+ "unlocks": {
+  "training_center": {
+   "cost_gold": 800,
+   "island_level_req": 2,
+   "duration_s": 300
+  },
+  "breeding_center": {
+   "cost_gold": 900,
+   "island_level_req": 3,
+   "duration_s": 600
+  },
+  "mine": {
+   "cost_gold": 700,
+   "island_level_req": 3,
+   "duration_s": 300
+  },
+  "laboratory": {
+   "cost_gold": 1000,
+   "island_level_req": 4,
+   "duration_s": 900
+  },
+  "arena": {
+   "cost_gold": 900,
+   "island_level_req": 4,
+   "duration_s": 600
+  },
+  "market": {
+   "cost_gold": 600,
+   "island_level_req": 5,
+   "duration_s": 600
+  }
+ }
+}

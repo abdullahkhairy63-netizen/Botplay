@@ -1,0 +1,35 @@
+name: Materialize Monster World source
+on:
+  push:
+    branches:
+      - staging/unpack-audit
+    paths:
+      - .github/workflows/materialize-source.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: staging/unpack-audit
+          persist-credentials: true
+      - name: Extract project into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -t "monster-world (1).zip"
+          unzip -oq "monster-world (1).zip" -d .
+          test -f monster-world/server/src/worker.js
+          test -f monster-world/client/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add monster-world
+          if git diff --cached --quiet; then
+            echo "Source already materialized"
+          else
+            git commit -m "Materialize Monster World source tree"
+            git push
+          fi

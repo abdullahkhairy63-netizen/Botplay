@@ -1,0 +1,745 @@
+{
+ "_note": "DRAFT v0.1. Rule: cost x1.5/level, duration x1.6/level (cap 48h), island level req = 2*(L-1), materials from L4. Placeholders until real telemetry.",
+ "building_levels": [
+  {
+   "building": "farm",
+   "level": 2,
+   "cost_gold": 500,
+   "cost_mat": null,
+   "duration_s": 120,
+   "island_level_req": 2
+  },
+  {
+   "building": "farm",
+   "level": 3,
+   "cost_gold": 750,
+   "cost_mat": null,
+   "duration_s": 192,
+   "island_level_req": 4
+  },
+  {
+   "building": "farm",
+   "level": 4,
+   "cost_gold": 1120,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 307,
+   "island_level_req": 6
+  },
+  {
+   "building": "farm",
+   "level": 5,
+   "cost_gold": 1690,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 491,
+   "island_level_req": 8
+  },
+  {
+   "building": "farm",
+   "level": 6,
+   "cost_gold": 2530,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 786,
+   "island_level_req": 10
+  },
+  {
+   "building": "farm",
+   "level": 7,
+   "cost_gold": 3800,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 1258,
+   "island_level_req": 12
+  },
+  {
+   "building": "farm",
+   "level": 8,
+   "cost_gold": 5700,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 2013,
+   "island_level_req": 14
+  },
+  {
+   "building": "farm",
+   "level": 9,
+   "cost_gold": 8540,
+   "cost_mat": {
+    "essence": 30
+   },
+   "duration_s": 3221,
+   "island_level_req": 16
+  },
+  {
+   "building": "farm",
+   "level": 10,
+   "cost_gold": 12810,
+   "cost_mat": {
+    "essence": 35
+   },
+   "duration_s": 5153,
+   "island_level_req": 18
+  },
+  {
+   "building": "hatchery",
+   "level": 2,
+   "cost_gold": 600,
+   "cost_mat": null,
+   "duration_s": 180,
+   "island_level_req": 2
+  },
+  {
+   "building": "hatchery",
+   "level": 3,
+   "cost_gold": 900,
+   "cost_mat": null,
+   "duration_s": 288,
+   "island_level_req": 4
+  },
+  {
+   "building": "hatchery",
+   "level": 4,
+   "cost_gold": 1350,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 460,
+   "island_level_req": 6
+  },
+  {
+   "building": "hatchery",
+   "level": 5,
+   "cost_gold": 2020,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 737,
+   "island_level_req": 8
+  },
+  {
+   "building": "hatchery",
+   "level": 6,
+   "cost_gold": 3040,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1179,
+   "island_level_req": 10
+  },
+  {
+   "building": "hatchery",
+   "level": 7,
+   "cost_gold": 4560,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 1887,
+   "island_level_req": 12
+  },
+  {
+   "building": "hatchery",
+   "level": 8,
+   "cost_gold": 6830,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 3019,
+   "island_level_req": 14
+  },
+  {
+   "building": "breeding_center",
+   "level": 2,
+   "cost_gold": 900,
+   "cost_mat": null,
+   "duration_s": 300,
+   "island_level_req": 2
+  },
+  {
+   "building": "breeding_center",
+   "level": 3,
+   "cost_gold": 1350,
+   "cost_mat": null,
+   "duration_s": 480,
+   "island_level_req": 4
+  },
+  {
+   "building": "breeding_center",
+   "level": 4,
+   "cost_gold": 2020,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 768,
+   "island_level_req": 6
+  },
+  {
+   "building": "breeding_center",
+   "level": 5,
+   "cost_gold": 3040,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 1228,
+   "island_level_req": 8
+  },
+  {
+   "building": "breeding_center",
+   "level": 6,
+   "cost_gold": 4560,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1966,
+   "island_level_req": 10
+  },
+  {
+   "building": "breeding_center",
+   "level": 7,
+   "cost_gold": 6830,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 3145,
+   "island_level_req": 12
+  },
+  {
+   "building": "breeding_center",
+   "level": 8,
+   "cost_gold": 10250,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 5033,
+   "island_level_req": 14
+  },
+  {
+   "building": "habitat",
+   "level": 2,
+   "cost_gold": 700,
+   "cost_mat": null,
+   "duration_s": 180,
+   "island_level_req": 2
+  },
+  {
+   "building": "habitat",
+   "level": 3,
+   "cost_gold": 1050,
+   "cost_mat": null,
+   "duration_s": 288,
+   "island_level_req": 4
+  },
+  {
+   "building": "habitat",
+   "level": 4,
+   "cost_gold": 1580,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 460,
+   "island_level_req": 6
+  },
+  {
+   "building": "habitat",
+   "level": 5,
+   "cost_gold": 2360,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 737,
+   "island_level_req": 8
+  },
+  {
+   "building": "habitat",
+   "level": 6,
+   "cost_gold": 3540,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1179,
+   "island_level_req": 10
+  },
+  {
+   "building": "habitat",
+   "level": 7,
+   "cost_gold": 5320,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 1887,
+   "island_level_req": 12
+  },
+  {
+   "building": "habitat",
+   "level": 8,
+   "cost_gold": 7970,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 3019,
+   "island_level_req": 14
+  },
+  {
+   "building": "habitat",
+   "level": 9,
+   "cost_gold": 11960,
+   "cost_mat": {
+    "essence": 30
+   },
+   "duration_s": 4831,
+   "island_level_req": 16
+  },
+  {
+   "building": "habitat",
+   "level": 10,
+   "cost_gold": 17940,
+   "cost_mat": {
+    "essence": 35
+   },
+   "duration_s": 7730,
+   "island_level_req": 18
+  },
+  {
+   "building": "training_center",
+   "level": 2,
+   "cost_gold": 800,
+   "cost_mat": null,
+   "duration_s": 240,
+   "island_level_req": 2
+  },
+  {
+   "building": "training_center",
+   "level": 3,
+   "cost_gold": 1200,
+   "cost_mat": null,
+   "duration_s": 384,
+   "island_level_req": 4
+  },
+  {
+   "building": "training_center",
+   "level": 4,
+   "cost_gold": 1800,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 614,
+   "island_level_req": 6
+  },
+  {
+   "building": "training_center",
+   "level": 5,
+   "cost_gold": 2700,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 983,
+   "island_level_req": 8
+  },
+  {
+   "building": "training_center",
+   "level": 6,
+   "cost_gold": 4050,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1572,
+   "island_level_req": 10
+  },
+  {
+   "building": "training_center",
+   "level": 7,
+   "cost_gold": 6080,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 2516,
+   "island_level_req": 12
+  },
+  {
+   "building": "training_center",
+   "level": 8,
+   "cost_gold": 9110,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 4026,
+   "island_level_req": 14
+  },
+  {
+   "building": "arena",
+   "level": 2,
+   "cost_gold": 900,
+   "cost_mat": null,
+   "duration_s": 300,
+   "island_level_req": 2
+  },
+  {
+   "building": "arena",
+   "level": 3,
+   "cost_gold": 1350,
+   "cost_mat": null,
+   "duration_s": 480,
+   "island_level_req": 4
+  },
+  {
+   "building": "arena",
+   "level": 4,
+   "cost_gold": 2020,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 768,
+   "island_level_req": 6
+  },
+  {
+   "building": "arena",
+   "level": 5,
+   "cost_gold": 3040,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 1228,
+   "island_level_req": 8
+  },
+  {
+   "building": "arena",
+   "level": 6,
+   "cost_gold": 4560,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1966,
+   "island_level_req": 10
+  },
+  {
+   "building": "arena",
+   "level": 7,
+   "cost_gold": 6830,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 3145,
+   "island_level_req": 12
+  },
+  {
+   "building": "arena",
+   "level": 8,
+   "cost_gold": 10250,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 5033,
+   "island_level_req": 14
+  },
+  {
+   "building": "mine",
+   "level": 2,
+   "cost_gold": 700,
+   "cost_mat": null,
+   "duration_s": 180,
+   "island_level_req": 2
+  },
+  {
+   "building": "mine",
+   "level": 3,
+   "cost_gold": 1050,
+   "cost_mat": null,
+   "duration_s": 288,
+   "island_level_req": 4
+  },
+  {
+   "building": "mine",
+   "level": 4,
+   "cost_gold": 1580,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 460,
+   "island_level_req": 6
+  },
+  {
+   "building": "mine",
+   "level": 5,
+   "cost_gold": 2360,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 737,
+   "island_level_req": 8
+  },
+  {
+   "building": "mine",
+   "level": 6,
+   "cost_gold": 3540,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1179,
+   "island_level_req": 10
+  },
+  {
+   "building": "mine",
+   "level": 7,
+   "cost_gold": 5320,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 1887,
+   "island_level_req": 12
+  },
+  {
+   "building": "mine",
+   "level": 8,
+   "cost_gold": 7970,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 3019,
+   "island_level_req": 14
+  },
+  {
+   "building": "mine",
+   "level": 9,
+   "cost_gold": 11960,
+   "cost_mat": {
+    "essence": 30
+   },
+   "duration_s": 4831,
+   "island_level_req": 16
+  },
+  {
+   "building": "mine",
+   "level": 10,
+   "cost_gold": 17940,
+   "cost_mat": {
+    "essence": 35
+   },
+   "duration_s": 7730,
+   "island_level_req": 18
+  },
+  {
+   "building": "laboratory",
+   "level": 2,
+   "cost_gold": 1000,
+   "cost_mat": null,
+   "duration_s": 360,
+   "island_level_req": 2
+  },
+  {
+   "building": "laboratory",
+   "level": 3,
+   "cost_gold": 1500,
+   "cost_mat": null,
+   "duration_s": 576,
+   "island_level_req": 4
+  },
+  {
+   "building": "laboratory",
+   "level": 4,
+   "cost_gold": 2250,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 921,
+   "island_level_req": 6
+  },
+  {
+   "building": "laboratory",
+   "level": 5,
+   "cost_gold": 3380,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 1474,
+   "island_level_req": 8
+  },
+  {
+   "building": "laboratory",
+   "level": 6,
+   "cost_gold": 5060,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 2359,
+   "island_level_req": 10
+  },
+  {
+   "building": "laboratory",
+   "level": 7,
+   "cost_gold": 7590,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 3774,
+   "island_level_req": 12
+  },
+  {
+   "building": "laboratory",
+   "level": 8,
+   "cost_gold": 11390,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 6039,
+   "island_level_req": 14
+  },
+  {
+   "building": "warehouse",
+   "level": 2,
+   "cost_gold": 500,
+   "cost_mat": null,
+   "duration_s": 120,
+   "island_level_req": 2
+  },
+  {
+   "building": "warehouse",
+   "level": 3,
+   "cost_gold": 750,
+   "cost_mat": null,
+   "duration_s": 192,
+   "island_level_req": 4
+  },
+  {
+   "building": "warehouse",
+   "level": 4,
+   "cost_gold": 1120,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 307,
+   "island_level_req": 6
+  },
+  {
+   "building": "warehouse",
+   "level": 5,
+   "cost_gold": 1690,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 491,
+   "island_level_req": 8
+  },
+  {
+   "building": "warehouse",
+   "level": 6,
+   "cost_gold": 2530,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 786,
+   "island_level_req": 10
+  },
+  {
+   "building": "warehouse",
+   "level": 7,
+   "cost_gold": 3800,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 1258,
+   "island_level_req": 12
+  },
+  {
+   "building": "warehouse",
+   "level": 8,
+   "cost_gold": 5700,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 2013,
+   "island_level_req": 14
+  },
+  {
+   "building": "warehouse",
+   "level": 9,
+   "cost_gold": 8540,
+   "cost_mat": {
+    "essence": 30
+   },
+   "duration_s": 3221,
+   "island_level_req": 16
+  },
+  {
+   "building": "warehouse",
+   "level": 10,
+   "cost_gold": 12810,
+   "cost_mat": {
+    "essence": 35
+   },
+   "duration_s": 5153,
+   "island_level_req": 18
+  },
+  {
+   "building": "market",
+   "level": 2,
+   "cost_gold": 600,
+   "cost_mat": null,
+   "duration_s": 240,
+   "island_level_req": 2
+  },
+  {
+   "building": "market",
+   "level": 3,
+   "cost_gold": 900,
+   "cost_mat": null,
+   "duration_s": 384,
+   "island_level_req": 4
+  },
+  {
+   "building": "market",
+   "level": 4,
+   "cost_gold": 1350,
+   "cost_mat": {
+    "essence": 5
+   },
+   "duration_s": 614,
+   "island_level_req": 6
+  },
+  {
+   "building": "market",
+   "level": 5,
+   "cost_gold": 2020,
+   "cost_mat": {
+    "essence": 10
+   },
+   "duration_s": 983,
+   "island_level_req": 8
+  },
+  {
+   "building": "market",
+   "level": 6,
+   "cost_gold": 3040,
+   "cost_mat": {
+    "essence": 15
+   },
+   "duration_s": 1572,
+   "island_level_req": 10
+  },
+  {
+   "building": "market",
+   "level": 7,
+   "cost_gold": 4560,
+   "cost_mat": {
+    "essence": 20
+   },
+   "duration_s": 2516,
+   "island_level_req": 12
+  },
+  {
+   "building": "market",
+   "level": 8,
+   "cost_gold": 6830,
+   "cost_mat": {
+    "essence": 25
+   },
+   "duration_s": 4026,
+   "island_level_req": 14
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+# MONSTER WORLD: deployment & operations (status: NOT YET DEPLOYED, steps untested on real Cloudflare)
+
+## One-time setup
+1. `cd server && npm i -g wrangler && wrangler login`
+2. `wrangler d1 create monster-world` -> paste `database_id` into `server/wrangler.toml`.
+3. Init DB (schema then seed): `wrangler d1 execute monster-world --remote --file=../db/schema.sql` then `--file=../db/seed.sql`
+   (re-generate seed after editing /data: `npm run seed`).
+4. Secrets (never commit): `wrangler secret put BOT_TOKEN` and `wrangler secret put SESSION_SECRET` (long random string). Do NOT set DEV_AUTH in production.
+5. `wrangler deploy`, then in BotFather: set the Mini App / menu button URL to the Worker URL.
+6. Smoke test from Telegram on a real phone; then run `capability-test/` (see its README) to measure real D1 latency, concurrency and cron.
+
+## Cron (optional, later)
+Add `[triggers] crons = ["0 * * * *"]` and a `scheduled()` handler to purge expired `idempotency_keys`, old `rate_limit_counters`, expired `monster_locks`. (Not implemented yet.)
+
+## Backups
+- D1 Time Travel gives point-in-time restore (retention depends on plan; verify in the dashboard): `wrangler d1 time-travel info monster-world`.
+- Manual export before every release: `wrangler d1 export monster-world --remote --output=backup-$(date +%F).sql` and keep it in a PRIVATE place.
+- Restore drill (must be done once before launch): create a scratch D1, `wrangler d1 execute <scratch> --remote --file=backup.sql`, run a read-only sanity query.
+
+## Known deployment risks
+- Free-tier daily write limits cap player count (measure with capability test). Rate limiting for sensitive actions costs 1 extra D1 write each.
+- Error-message mapping in `atomicWith` relies on SQLite constraint text; confirm on real D1 (test: double-hatch, overspend, overlapping placement).
+
+---
+# STAGING deployment + verification (use this first; production stays untouched)
+Status: scripts written; **never run on real Cloudflare yet** (my sandbox has no network and no Cloudflare credentials).
+
+## What I need from YOU (only you can do these, they use your accounts)
+1. A Cloudflare account and `wrangler login` on your machine/Termux.
+2. A SEPARATE test bot from @BotFather (/newbot) for staging. Do not reuse the production bot token.
+3. Run `cd server && bash scripts/deploy-staging.sh` (creates a NEW empty D1 `monster-world-staging`, loads schema+seed only if empty, sets secrets, deploys the `staging` worker, then runs the smoke test).
+4. Send me `server/smoke-report.md` (the table) and the staging URL.
+Also run `capability-test/` (its README) if you want raw D1 latency/concurrency numbers.
+
+## What the smoke test checks on the real deployment (15 checks)
+public data · forged login rejected · wrong DEV_KEY rejected · D1 write+read · atomic hatch · duplicate hatch -> 409 · idempotent retry charges once · overspend rejected · plot UNIQUE mapping · decoration-without-stock rejected · **8 parallel purchases -> exactly 2 succeed** · persistence on re-login · battle turn · rate limit 429 · /api/state latency.
+The three constraint-mapping checks matter most: they prove the error-message handling in `atomicWith` works with real D1 (verified only on local SQLite so far).
+
+## Open it inside Telegram (after staging is green)
+1. @BotFather -> your TEST bot -> `/newapp` -> pick the bot -> title, description, (a 640x360 image if it asks) -> **Web App URL = your staging Worker URL (https://...workers.dev)** -> choose a short name.
+2. Your game link is `https://t.me/<test_bot_username>/<short_name>`. Open it on your phone (or the menu button after `/setmenubutton`).
+3. Tell me exactly what you see. I will only mark "tested in Telegram / on a real phone" after you report a real run.
+Staging has `DEV_AUTH=1` but a dev login also needs the secret `DEV_KEY`, so strangers cannot log in as arbitrary users. Do NOT copy `DEV_AUTH` to production.
