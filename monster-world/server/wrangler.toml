@@ -1,27 +1,17 @@
-name = "monster-world"
+name = "botplay"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
+
 [assets]
 directory = "../client"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "monster-world"
-database_id = "PUT_ID_HERE"
-# secrets (never commit): wrangler secret put BOT_TOKEN ; wrangler secret put SESSION_SECRET
+database_id = "33f01d26-297f-405d-9554-71653bb9a640"
 
-# ───────── STAGING (separate worker + separate D1; production block above is untouched) ─────────
-[env.staging]
-name = "monster-world-staging"
-[env.staging.vars]
-DEV_AUTH = "1"            # staging ONLY: allows smoke tests to log in without Telegram, and only with the secret DEV_KEY
-[env.staging.assets]
-directory = "../client"
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
-[[env.staging.d1_databases]]
-binding = "DB"
-database_name = "monster-world-staging"
-database_id = "PUT_STAGING_ID_HERE"
-# staging secrets: BOT_TOKEN (use a SEPARATE test bot), SESSION_SECRET, DEV_KEY
+# Required runtime secrets (add in Cloudflare Worker Settings; never commit values):
+# BOT_TOKEN
+# SESSION_SECRET
