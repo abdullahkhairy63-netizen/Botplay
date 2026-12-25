@@ -10,7 +10,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Reduced rendering cost on Android, pauses rendering while the Mini App is backgrounded, and retries Babylon loading after a network failure.
 - The 3D island renders up to three of the player's owned monsters, using each monster's element color and a simple idle/wing animation; the HUD shows the lead dragon's name/level and the number of companions. Tapping a dragon shows its name and level.
 - Dedicated feature sub-navigation is separated from primary Island/Hatchery/Battle navigation; Arabic/English labels are supported.
-- The 3D scene now consumes the existing `/api/island` placement records and draws lightweight procedural building shells and decoration props at their saved grid coordinates; construction jobs receive a simple scaffold treatment. Tapping a placed building or decoration shows its localized name.
+- The 3D scene now consumes the existing `/api/island` placement records and draws lightweight procedural building shells and decoration props at their saved grid coordinates; construction jobs receive a simple scaffold treatment. Grid-aware scaling keeps the square placement grid inside the circular island as island level expands. Tapping a placed building or decoration shows its localized name.
 - The Buildings screen now exposes the existing decoration catalog and `decor/buy`, `decor/place`, and `decor/remove` actions, with a free-cell finder based on the saved grid placements.
 - Still no GLB production art, offline engine bundle, local asset cache, drag-to-move editor, or Telegram Android device performance verification.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
