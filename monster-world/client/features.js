@@ -18,7 +18,7 @@
   const btn=(action,label,attrs="")=>'<button class="s" data-x="'+action+'" '+attrs+'>'+label+'</button>';
   async function load(){
     if(!state()||!data()){setTimeout(load,250);return}
-    if(active==="farm"||active==="build") island=await window.MW.api("island");
+    if(active==="farm"||active==="build"||active==="island3d") island=await window.MW.api("island");
     if(active==="train") jobs=(await window.MW.api("training/jobs")).jobs||[];
     render();
   }
@@ -67,7 +67,7 @@
     featureNav.querySelectorAll("button").forEach(b=>{const item=tabs.find(x=>x[0]===b.dataset.featureTab);b.classList.toggle("on",b.dataset.featureTab===active);if(item)b.textContent=window.MW?.getLang?.()==="en"?item[2]:item[1];});
     if(active!=="island3d") window.MWScene3D?.dispose();
     main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
-    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3));
+    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island);
   }
   document.addEventListener("click",async e=>{
     const primary=e.target.closest("nav [data-t]");
