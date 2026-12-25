@@ -67,7 +67,7 @@
     featureNav.querySelectorAll("button").forEach(b=>{const item=tabs.find(x=>x[0]===b.dataset.featureTab);b.classList.toggle("on",b.dataset.featureTab===active);if(item)b.textContent=window.MW?.getLang?.()==="en"?item[2]:item[1];});
     if(active!=="island3d") window.MWScene3D?.dispose();
     main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
-    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[])[0]||null);
+    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3));
   }
   document.addEventListener("click",async e=>{
     const primary=e.target.closest("nav [data-t]");
