@@ -12,12 +12,13 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Dedicated feature sub-navigation is separated from primary Island/Hatchery/Battle navigation; Arabic/English labels are supported.
 - The 3D scene now consumes the existing `/api/island` placement records and draws lightweight procedural building shells and decoration props at their saved grid coordinates; construction jobs receive a simple scaffold treatment. Grid-aware scaling keeps the square placement grid inside the circular island as island level expands. Tapping a placed building or decoration shows its localized name.
 - The Buildings screen now exposes the existing decoration catalog and `decor/buy`, `decor/place`, and `decor/remove` actions, with a free-cell finder based on the saved grid placements.
-- Still no GLB production art, offline engine bundle, local asset cache, drag-to-move editor, or Telegram Android device performance verification.
+- Added a safe island placement editor: move any placed building/decoration one grid cell in four directions or rotate by 90 degrees. Client-side collision/bounds checks mirror the server's existing `island/move` rules; server remains authoritative.
+- Still no GLB production art, offline engine bundle, direct touch-drag editor, or Telegram Android device performance verification.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
 ## Verification
 - GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
-- Client inline JavaScript syntax: PASS.
+- Client inline JavaScript syntax: PASS (run #37 fixed the earlier escaped-newline syntax error in grid-aware scaling; the latest editor changes are being rechecked).
 - Worker/service JavaScript syntax: PASS.
 - ZIP integrity: PASS.
 - Cloudflare Workers/D1: NOT TESTED.
@@ -36,5 +37,5 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 1. Complete the dedicated feature-navigation and owned-monster integration checks in CI.
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
-4. Add a safe island editor for moving/removing owned decorations using existing `island/move` and `decor/remove` actions; retain all existing game systems.
+4. Test the island editor in Telegram Android WebView; then consider direct touch-drag controls only if they remain reliable on low-end devices.
 5. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
