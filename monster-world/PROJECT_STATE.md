@@ -8,7 +8,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Added a separate "الجزيرة 3D" feature tab; existing 2D tabs and API systems remain in place.
 - Touch orbit/zoom camera; runtime engine loaded lazily from Babylon CDN.
 - Reduced rendering cost on Android, pauses rendering while the Mini App is backgrounded, and retries Babylon loading after a network failure.
-- The 3D island renders up to three of the player's owned monsters, using each monster's element color and a simple idle/wing animation; the HUD shows the lead dragon's name/level and the number of companions.
+- The 3D island renders up to three of the player's owned monsters, using each monster's element color and a simple idle/wing animation; the HUD shows the lead dragon's name/level and the number of companions. Tapping a dragon shows its name and level.
 - Dedicated feature sub-navigation is separated from primary Island/Hatchery/Battle navigation; Arabic/English labels are supported.
 - No GLB production art, offline engine bundle, local asset cache, island interactions, or device performance verification yet.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
