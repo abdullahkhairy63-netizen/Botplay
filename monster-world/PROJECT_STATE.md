@@ -10,7 +10,8 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Reduced rendering cost on Android, pauses rendering while the Mini App is backgrounded, and retries Babylon loading after a network failure.
 - The 3D island renders up to three of the player's owned monsters, using each monster's element color and a simple idle/wing animation; the HUD shows the lead dragon's name/level and the number of companions. Tapping a dragon shows its name and level.
 - Dedicated feature sub-navigation is separated from primary Island/Hatchery/Battle navigation; Arabic/English labels are supported.
-- No GLB production art, offline engine bundle, local asset cache, island interactions, or device performance verification yet.
+- The 3D scene now consumes the existing `/api/island` placement records and draws lightweight procedural building shells and decoration props at their saved grid coordinates; construction jobs receive a simple scaffold treatment. Tapping a placed building or decoration shows its localized name.
+- Still no GLB production art, offline engine bundle, local asset cache, drag-to-move editor, or Telegram Android device performance verification.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
 ## Verification
@@ -34,5 +35,5 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 1. Complete the dedicated feature-navigation and owned-monster integration checks in CI.
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
-4. Add island interaction/editor and decoration placement; retain all existing game systems.
+4. Add a safe island editor for moving/removing owned decorations using existing `island/move` and `decor/remove` actions; retain all existing game systems.
 5. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
