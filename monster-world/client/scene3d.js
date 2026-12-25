@@ -168,7 +168,8 @@
     scene.onPointerObservable.add(pointerInfo=>{
       if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK||!pointerInfo.pickInfo?.hit)return;
       let node=pointerInfo.pickInfo.pickedMesh;
-      while(node&&!node.metadata?.ownedMonster)node=node.parent;
+      while(node&&!node.metadata?.ownedMonster&&!node.metadata?.islandObject)node=node.parent;
+      if(node?.metadata?.islandObject){window.MW?.toast?.(node.metadata.label);return;}
       const selected=node?.metadata?.ownedMonster;
       if(selected){
         const selectedSpecies=window.MW?.getData?.()?.species?.[selected.species_id];
