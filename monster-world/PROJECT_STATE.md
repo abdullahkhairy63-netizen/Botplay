@@ -1,10 +1,17 @@
-# MONSTER WORLD — PROJECT_STATE.md (updated 2026-12-19)
+# MONSTER WORLD — PROJECT_STATE.md (updated 2026-12-26)
 
 ## Current milestone
-M1 foundation: code-complete, LOCAL-tested. M2 island: backend plus first client screens for farm/build. M3 progression: backend plus client screens for monster evolution/ascension, breeding, and training. M4–M6 remain incomplete.
+M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build screens; first procedural Babylon.js 3D island prototype added on feature/monster-world-3d-island. M3 progression: backend plus client screens for monster evolution/ascension, breeding, and training. M4–M6 remain incomplete.
+
+## 3D client prototype (2026-12-26)
+- Added `client/scene3d.js`: procedural Babylon.js scene with floating island, water, shore, palms, rocks, nest, and animated starter dragon.
+- Added a separate "الجزيرة 3D" feature tab; existing 2D tabs and API systems remain in place.
+- Touch orbit/zoom camera; runtime engine loaded lazily from Babylon CDN.
+- No GLB production art, offline engine bundle, local asset cache, island interactions, or device performance verification yet.
+- Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
 ## Verification
-- Local Node.js 22.16.0 suite: 52/52 PASS (11 engine/service, 15 HTTP, 9 island, 8 M1, 9 progression).
+- GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
 - Client inline JavaScript syntax: PASS.
 - Worker/service JavaScript syntax: PASS.
 - ZIP integrity: PASS.
@@ -21,8 +28,8 @@ Implemented and locally tested: Telegram initData validation, signed sessions, D
 Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; building gameplay for mine/lab/arena/market; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
 
 ## Next steps
-1. Complete island editor and decoration placement.
-2. Add live breeding odds preview and detailed monster profiles.
-3. Run staging deploy on a separate Cloudflare D1 and separate test bot.
-4. Verify actual D1 concurrency/error mapping and Telegram rendering on Android.
-5. Only after review and user approval consider merging to main.
+1. Run CI and verify the new branch; add browser-side syntax and smoke checks for the 3D scene.
+2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
+3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
+4. Add island interaction/editor and decoration placement; retain all existing game systems.
+5. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
