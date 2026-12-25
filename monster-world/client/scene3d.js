@@ -96,9 +96,15 @@
     const nest=BABYLON.MeshBuilder.CreateTorus("dragon-nest",{diameter:2.1,thickness:0.22,tessellation:32},scene);
     nest.position.set(0,1.02,0.6); nest.rotation.x=Math.PI/2; nest.material=nestMat;
     const elementColors={Fire:"#e8503a",Water:"#2f8fe0",Nature:"#4caf50",Earth:"#9a6b3f",Air:"#8fd3c8",Electric:"#d6ae16",Ice:"#9cd8f5",Shadow:"#5b3f8c",Light:"#e8cf83",Arcane:"#c04bd6"};
-    const species=monster?window.MW?.getData?.()?.species?.[monster.species_id]:null;
-    const dragon=makeDragon(scene,elementColors[species?.el]||"#2f91bd"); dragon.position.z=0.45;
-    const wings=dragon.getChildMeshes().filter(m=>m.metadata?.wing);
+    const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
+    const dragons=(owned.length?owned:[null]).map((entry,index)=>{
+      const species=entry?window.MW?.getData?.()?.species?.[entry.species_id]:null;
+      const root=makeDragon(scene,elementColors[species?.el]||"#2f91bd");
+      root.position.x=index===1?-2:index===2?2:0;
+      root.position.z=index===0?0.45:0.9;
+      if(index>0)root.scaling.setAll(0.72);
+      return {root,wings:root.getChildMeshes().filter(m=>m.metadata?.wing),phase:index*1.65};
+    });
     for(let i=0;i<10;i++){
       const stone=BABYLON.MeshBuilder.CreateSphere("shore-stone",{diameter:0.45+((i%3)*0.12),segments:8},scene);
       const a=i*Math.PI*2/10; stone.position.set(Math.cos(a)*4.0,0.95,Math.sin(a)*4.0);
@@ -107,9 +113,11 @@
     let t=0;
     scene.onBeforeRenderObservable.add(()=>{
       t+=engine.getDeltaTime()/1000;
-      dragon.position.y=0.12+Math.sin(t*1.8)*0.09;
-      dragon.rotation.y=Math.sin(t*0.42)*0.13;
-      wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1)*0.22;});
+      dragons.forEach(({root,wings,phase})=>{
+        root.position.y=0.12+Math.sin(t*1.8+phase)*0.09;
+        root.rotation.y=Math.sin(t*0.42+phase)*0.13;
+        wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1+phase)*0.22;});
+      });
     });
     const render=()=>{if(!scene.isDisposed)scene.render();};
     engine.runRenderLoop(render);
@@ -123,12 +131,14 @@
     async mount(host, monster = null) {
       if (state.scene && state.canvas && host.contains(state.canvas)) return;
       this.dispose();
-      const species=monster?window.MW?.getData?.()?.species?.[monster.species_id]:null;
+      const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
+      const first=owned[0]||null;
+      const species=first?window.MW?.getData?.()?.species?.[first.species_id]:null;
       const ar=window.MW?.getLang?.()!=="en";
       const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
       host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين":"Drag to rotate · Pinch to zoom")+'</div>';
       const info=host.querySelector(".mw3d-info");
-      info.textContent=monster?dragonName+" · Lv "+monster.level:(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
+      info.textContent=first?dragonName+" · Lv "+first.level+(owned.length>1?(ar?" · +"+(owned.length-1)+" تنين":" · +"+(owned.length-1)+" dragons"):""):(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
       const canvas=host.querySelector("canvas");
       try {
