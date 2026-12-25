@@ -3,8 +3,11 @@
   const tabs = [
     ["monsters","🐾 Monsters"],["island3d","🏝️ الجزيرة 3D"],["farm","🌱 Farm"],["build","🏗️ Build"],["breed","🧬 Breed"],["train","🎯 Train"]
   ];
-  const nav=$("nav"), main=$("#v");
-  tabs.forEach(([id,label])=>{const b=document.createElement("button");b.dataset.t=id;b.dataset.featureTab=id;b.textContent=label;nav.appendChild(b)});
+  const nav=$("nav"), main=$("#v"), featureNav=document.createElement("div");
+  featureNav.className="mw-feature-nav";featureNav.hidden=true;
+  featureNav.setAttribute("aria-label","Game features");
+  main.parentNode.insertBefore(featureNav,main);
+  tabs.forEach(([id,label])=>{const b=document.createElement("button");b.dataset.featureTab=id;b.textContent=label;featureNav.appendChild(b)});
   let active="monsters", island=null, jobs=[];
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const tr=(ar,en)=>window.MW?.getLang?.()==="ar"?ar:en;
@@ -59,13 +62,19 @@
   function island3d(){return '<style>.mw3d-wrap{position:relative;height:min(68vh,620px);min-height:390px;overflow:hidden;border-radius:18px;background:linear-gradient(#82c5df,#287e9b);border:2px solid #d2b77d}.mw3d-canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}.mw3d-loading,.mw3d-hint{position:absolute;z-index:2;left:10px;right:10px;text-align:center;color:#fff;text-shadow:0 1px 4px #123}.mw3d-loading{top:45%;font-weight:700}.mw3d-hint{bottom:10px;font-size:12px;pointer-events:none}</style><section class="card"><div class="row"><b>جزيرة التنانين</b><span class="small">معاينة ثلاثية الأبعاد</span></div><p class="small">اسحب لتدوير الكاميرا واستخدم إصبعين للتقريب.</p></section><div class="mw3d-wrap" id="mw3d-host"></div><section class="card small">المشهد الأول: جزيرة عائمة وتنين البداية بحركة تنفّس ورفرفة بسيطة. هذا نموذج تأسيسي، وستضاف نماذج GLB والتفاعلات لاحقًا.</section>';}
   function render(){
     if(!state()||!data())return;
-    nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===active));
+    featureNav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.featureTab===active));
     if(active!=="island3d") window.MWScene3D?.dispose();
     main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
-    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"));
+    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[])[0]||null);
   }
   document.addEventListener("click",async e=>{
-    const tab=e.target.closest("nav [data-feature-tab]");
+    const primary=e.target.closest("nav [data-t]");
+    if(primary){
+      if(primary.dataset.featureTab){featureNav.hidden=false;primary.textContent=window.MW?.getLang?.()==="ar"?"🐉 المزيد":"🐉 More";active=primary.dataset.featureTab;load();}
+      else{featureNav.hidden=true;if(active==="island3d")window.MWScene3D?.dispose();}
+      return;
+    }
+    const tab=e.target.closest(".mw-feature-nav [data-feature-tab]");
     if(tab){if(active==="island3d"&&tab.dataset.featureTab!=="island3d")window.MWScene3D?.dispose();active=tab.dataset.featureTab;load();return}
     const b=e.target.closest("[data-x]");if(!b)return;
     b.disabled=true;
