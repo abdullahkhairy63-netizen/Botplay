@@ -69,7 +69,8 @@
     const root=new BABYLON.TransformNode("island-"+placement.kind+"-"+placement.ref,scene);
     const spacing=6.2/grid, center=(grid-1)/2;
     root.position.set((placement.x+(placement.w||1)/2-center-0.5)*spacing,0.98,(placement.y+(placement.h||1)/2-center-0.5)*spacing);
-    root.rotation.y=(placement.rot||0)*Math.PI/180;\n    root.scaling.setAll(spacing/0.72);
+    root.rotation.y=(placement.rot||0)*Math.PI/180;
+    root.scaling.setAll(spacing/0.72);
     const baseMat=mat(scene,"object-"+placement.ref,placement.kind==="building"?(buildingPalette[placement.ref]||"#a17a50"):"#7a9b62");
     const trim=mat(scene,"object-trim-"+placement.ref,"#e7d1a1");
     const dark=mat(scene,"object-dark-"+placement.ref,"#584638");
