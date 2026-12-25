@@ -18,6 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check monster-world/client/features.js
+          node --check monster-world/client/scene3d.js
       - name: Run complete server test suite
         working-directory: monster-world/server
         run: npm test
