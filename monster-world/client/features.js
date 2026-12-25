@@ -72,8 +72,8 @@
     return '<section class="card"><b>✥ '+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("حرّك العنصر خانة واحدة أو دوّره 90 درجة. لا يمكن تجاوز حدود الجزيرة أو التداخل مع عنصر آخر.","Move one cell or rotate 90°. Objects cannot overlap or leave the island.")+'</p>'+
       placements.map(p=>{
         const label=objectLabelForEditor(p);
-        const controls=(dir,dx,dy)=>btn("placement-move",dir,'data-id="'+p.id+'" data-x="'+(p.x+dx)+'" data-y="'+(p.y+dy)+'" data-rot="'+p.rot+'" '+(placementFits(p,p.x+dx,p.y+dy,p.rot)?'':'disabled'));
-        const nextRot=(p.rot+90)%360;
+        const controls=(dir,dx,dy)=>btn("placement-move",dir,'data-id="'+p.id+'" data-x="'+(p.x+dx)+'" data-y="'+(p.y+dy)+'" data-rot="'+currentRot+'" '+(placementFits(p,p.x+dx,p.y+dy,p.rot)?'':'disabled'));
+        const currentRot=Number(p.rot||0),nextRot=(currentRot+90)%360;
         return '<div class="card"><div class="row"><b>'+esc(label)+'</b><span class="small">('+p.x+', '+p.y+')</span></div><div class="row">'+
           controls("↑",0,-1)+controls("↓",0,1)+controls("←",-1,0)+controls("→",1,0)+
           btn("placement-move","↻",'data-id="'+p.id+'" data-x="'+p.x+'" data-y="'+p.y+'" data-rot="'+nextRot+'" '+(placementFits(p,p.x,p.y,nextRot)?'':'disabled'))+
