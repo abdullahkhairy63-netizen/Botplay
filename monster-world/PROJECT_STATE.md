@@ -18,7 +18,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 
 ## Verification
 - GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
-- Client inline JavaScript syntax: PASS (run #37 fixed the earlier escaped-newline syntax error in grid-aware scaling; the latest editor changes are being rechecked).
+- Client inline JavaScript syntax: PASS (runs #37–#38; run #38 also passed the complete server test suite after the island editor changes).
 - Worker/service JavaScript syntax: PASS.
 - ZIP integrity: PASS.
 - Cloudflare Workers/D1: NOT TESTED.
