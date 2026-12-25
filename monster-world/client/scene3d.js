@@ -19,9 +19,9 @@
     m.roughness = roughness;
     return m;
   };
-  const makeDragon = (scene) => {
+  const makeDragon = (scene, dragonColor = "#2f91bd") => {
     const root = new BABYLON.TransformNode("starter-dragon", scene);
-    const bodyMat = mat(scene, "dragon-azure", "#2f91bd", 0.55);
+    const bodyMat = mat(scene, "dragon-azure", dragonColor, 0.55);
     const bellyMat = mat(scene, "dragon-belly", "#e7c88e");
     const hornMat = mat(scene, "dragon-horns", "#f4e6c2");
     const eyeMat = mat(scene, "dragon-eyes", "#fff7dc");
@@ -53,7 +53,7 @@
     root.position.y = 0.1;
     return root;
   };
-  const build = (canvas) => {
+  const build = (canvas, monster = null) => {
     const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:true, antialias:true, adaptToDeviceRatio:true });
     // Cap effective pixel density to keep the scene responsive on mid-range Android phones.
     engine.setHardwareScalingLevel(Math.max(1, Math.min(2, (window.devicePixelRatio || 1) / 1.35)));
@@ -95,7 +95,9 @@
     const nestMat=mat(scene,"nest","#9a6b3d");
     const nest=BABYLON.MeshBuilder.CreateTorus("dragon-nest",{diameter:2.1,thickness:0.22,tessellation:32},scene);
     nest.position.set(0,1.02,0.6); nest.rotation.x=Math.PI/2; nest.material=nestMat;
-    const dragon=makeDragon(scene); dragon.position.z=0.45;
+    const elementColors={Fire:"#e8503a",Water:"#2f8fe0",Nature:"#4caf50",Earth:"#9a6b3f",Air:"#8fd3c8",Electric:"#d6ae16",Ice:"#9cd8f5",Shadow:"#5b3f8c",Light:"#e8cf83",Arcane:"#c04bd6"};
+    const species=monster?window.MW?.getData?.()?.species?.[monster.species_id]:null;
+    const dragon=makeDragon(scene,elementColors[species?.el]||"#2f91bd"); dragon.position.z=0.45;
     const wings=dragon.getChildMeshes().filter(m=>m.metadata?.wing);
     for(let i=0;i<10;i++){
       const stone=BABYLON.MeshBuilder.CreateSphere("shore-stone",{diameter:0.45+((i%3)*0.12),segments:8},scene);
@@ -118,15 +120,20 @@
     return {engine,scene,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
   };
   window.MWScene3D = {
-    async mount(host) {
+    async mount(host, monster = null) {
       if (state.scene && state.canvas && host.contains(state.canvas)) return;
       this.dispose();
-      host.innerHTML='<div class="mw3d-loading">جاري تجهيز الجزيرة…</div><canvas class="mw3d-canvas" aria-label="جزيرة التنانين ثلاثية الأبعاد"></canvas><div class="mw3d-hint">اسحب لتدوير الجزيرة · قرّب بإصبعين</div>';
+      const species=monster?window.MW?.getData?.()?.species?.[monster.species_id]:null;
+      const dragonName=species?(window.MW?.getLang?.()==="ar"?species.ar:species.en):"تنين البداية";
+      host.innerHTML='<div class="mw3d-loading">جاري تجهيز الجزيرة…</div><canvas class="mw3d-canvas" aria-label="جزيرة التنانين ثلاثية الأبعاد"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">اسحب لتدوير الجزيرة · قرّب بإصبعين</div>';
+      const info=host.querySelector(".mw3d-info");
+      info.textContent=monster?dragonName+" · Lv "+monster.level:"تنين البداية · ابدأ بجمع التنانين";
+      info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
       const canvas=host.querySelector("canvas");
       try {
         await loadBabylon();
         if(!host.isConnected) return;
-        const built=build(canvas); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
+        const built=build(canvas,monster); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
         host.querySelector(".mw3d-loading")?.remove();
       } catch(error) {
         host.innerHTML='<div class="card">تعذر تشغيل المشهد ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الجزيرة.</div>';
