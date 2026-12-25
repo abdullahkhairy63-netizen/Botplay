@@ -100,10 +100,22 @@
     const dragons=(owned.length?owned:[null]).map((entry,index)=>{
       const species=entry?window.MW?.getData?.()?.species?.[entry.species_id]:null;
       const root=makeDragon(scene,elementColors[species?.el]||"#2f91bd");
+      root.metadata={ownedMonster:entry};
       root.position.x=index===1?-2:index===2?2:0;
       root.position.z=index===0?0.45:0.9;
       if(index>0)root.scaling.setAll(0.72);
       return {root,wings:root.getChildMeshes().filter(m=>m.metadata?.wing),phase:index*1.65};
+    });
+    scene.onPointerObservable.add(pointerInfo=>{
+      if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK||!pointerInfo.pickInfo?.hit)return;
+      let node=pointerInfo.pickInfo.pickedMesh;
+      while(node&&!node.metadata?.ownedMonster)node=node.parent;
+      const selected=node?.metadata?.ownedMonster;
+      if(selected){
+        const selectedSpecies=window.MW?.getData?.()?.species?.[selected.species_id];
+        const selectedName=selectedSpecies?(window.MW?.getLang?.()==="en"?selectedSpecies.en:selectedSpecies.ar):selected.species_id;
+        window.MW?.toast?.(selectedName+" · Lv "+selected.level);
+      }
     });
     for(let i=0;i<10;i++){
       const stone=BABYLON.MeshBuilder.CreateSphere("shore-stone",{diameter:0.45+((i%3)*0.12),segments:8},scene);
@@ -136,7 +148,7 @@
       const species=first?window.MW?.getData?.()?.species?.[first.species_id]:null;
       const ar=window.MW?.getLang?.()!=="en";
       const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
-      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين":"Drag to rotate · Pinch to zoom")+'</div>';
+      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين · اضغط على تنين":"Drag to rotate · Pinch to zoom · Tap a dragon")+'</div>';
       const info=host.querySelector(".mw3d-info");
       info.textContent=first?dragonName+" · Lv "+first.level+(owned.length>1?(ar?" · +"+(owned.length-1)+" تنين":" · +"+(owned.length-1)+" dragons"):""):(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
