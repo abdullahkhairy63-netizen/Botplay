@@ -7,6 +7,9 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Added `client/scene3d.js`: procedural Babylon.js scene with floating island, water, shore, palms, rocks, nest, and animated starter dragon.
 - Added a separate "الجزيرة 3D" feature tab; existing 2D tabs and API systems remain in place.
 - Touch orbit/zoom camera; runtime engine loaded lazily from Babylon CDN.
+- Reduced rendering cost on Android, pauses rendering while the Mini App is backgrounded, and retries Babylon loading after a network failure.
+- The 3D dragon now reflects the first owned monster's element color and displays its species name and level.
+- Dedicated feature sub-navigation is separated from primary Island/Hatchery/Battle navigation; Arabic/English labels are supported.
 - No GLB production art, offline engine bundle, local asset cache, island interactions, or device performance verification yet.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
@@ -28,7 +31,7 @@ Implemented and locally tested: Telegram initData validation, signed sessions, D
 Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; building gameplay for mine/lab/arena/market; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
 
 ## Next steps
-1. Run CI and verify the new branch; add browser-side syntax and smoke checks for the 3D scene.
+1. Complete the dedicated feature-navigation and owned-monster integration checks in CI.
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
 4. Add island interaction/editor and decoration placement; retain all existing game systems.
