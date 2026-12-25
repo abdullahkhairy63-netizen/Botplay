@@ -21,8 +21,12 @@ main{padding:12px;display:grid;gap:12px}
 button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:8px 14px;background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #a67a12;cursor:pointer}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 #a67a12}button:disabled{opacity:.5}
 button.s{padding:5px 10px;font-size:13px}.big{width:100%;font-size:17px;padding:12px}
-nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#2b1d10;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#2b1d10;padding:6px 6px max(6px,env(safe-area-inset-bottom));z-index:8}
 nav button{flex:1;margin:0 3px;background:#0000;color:#fff;box-shadow:none;border-radius:12px}nav button.on{background:var(--gold);color:var(--ink)}
+.mw-feature-nav{position:sticky;top:48px;z-index:4;display:flex;gap:7px;overflow-x:auto;padding:8px 12px;background:#243747;scrollbar-width:thin}
+.mw-feature-nav[hidden]{display:none}
+.mw-feature-nav button{flex:0 0 auto;white-space:nowrap;background:#36546a;color:#fff;box-shadow:none;border:1px solid #7892a2}
+.mw-feature-nav button.on{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 .rar{font-size:11px;padding:1px 8px;border-radius:99px;color:#fff;background:#888}
 .Uncommon{background:#4caf50}.Rare{background:#2f8fe0}.Epic{background:#9b59d0}.Legendary{background:#e0a21b}.Mythic{background:linear-gradient(90deg,#e8503a,#f2b632,#4caf50)}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -33,7 +37,7 @@ nav button{flex:1;margin:0 3px;background:#0000;color:#fff;box-shadow:none;borde
 <body>
 <header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="lang">EN</button></header>
 <main id="v"></main>
-<nav><button data-t="island"></button><button data-t="hatch"></button><button data-t="battle"></button></nav>
+<nav><button data-t="island"></button><button data-t="hatch"></button><button data-t="battle"></button><button data-t="features" data-feature-tab="monsters">🐉 المزيد</button></nav>
 <script>
 const L={ar:{island:"🏝️ الجزيرة",hatch:"🥚 المفقس",battle:"⚔️ معركة",collect:"اجمع الذهب",feed:"أطعم",hatch_b:"افقس!",buy:"اشترِ",odds:"الاحتمالات",ready:"جاهزة",empty:"لا توجد وحوش بعد: افقس بيضتك الأولى!",pick:"اختر وحشك الأول",Fire:"نار",Water:"ماء",Nature:"طبيعة",start:"ابدأ معركة برية",attack:"هجوم",win:"فزت! 🎉",lose:"خسرت",surrender:"استسلام",newsp:"اكتشاف نوع جديد!",tg:"افتح اللعبة من داخل تيليجرام",nomon:"محتاج وحش متاح للمعركة",err:{insufficient_resources:"الموارد لا تكفي",hatchery_full:"المفقس ممتلئ",not_ready:"لم تجهز بعد",monster_locked:"الوحش مشغول",conflict:"تم تنفيذ العملية بالفعل",unauthorized:"أعد فتح اللعبة"}},
 en:{island:"🏝️ Island",hatch:"🥚 Hatchery",battle:"⚔️ Battle",collect:"Collect gold",feed:"Feed",hatch_b:"Hatch!",buy:"Buy",odds:"Odds",ready:"Ready",empty:"No monsters yet: hatch your first egg!",pick:"Pick your first monster",Fire:"Fire",Water:"Water",Nature:"Nature",start:"Start wild battle",attack:"Attack",win:"Victory! 🎉",lose:"Defeat",surrender:"Surrender",newsp:"New species discovered!",tg:"Open the game from inside Telegram",nomon:"You need an idle monster to fight",err:{insufficient_resources:"Not enough resources",hatchery_full:"Hatchery is full",not_ready:"Not ready yet",monster_locked:"Monster is busy",conflict:"Already done",unauthorized:"Please reopen the game"}}};
