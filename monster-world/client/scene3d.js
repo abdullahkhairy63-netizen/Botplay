@@ -53,7 +53,63 @@
     root.position.y = 0.1;
     return root;
   };
-  const build = (canvas, monster = null) => {
+  const buildingPalette = {
+    training_center:"#c58b45",breeding_center:"#8d73b7",mine:"#737f88",
+    laboratory:"#4b9caa",arena:"#b65b4d",market:"#d2a34f",farm:"#6b9d55",
+    warehouse:"#8b6a4c",habitat:"#5d9a76"
+  };
+  const objectLabel = (kind, ref) => {
+    const lang=window.MW?.getLang?.()==="en"?"en":"ar";
+    const d=window.MW?.getData?.()||{};
+    if(kind==="decor") return d.decorations?.find(x=>x.id===ref)?.[lang]||ref;
+    const labels={training_center:["مركز التدريب","Training Center"],breeding_center:["مركز التزاوج","Breeding Center"],mine:["المنجم","Mine"],laboratory:["المختبر","Laboratory"],arena:["الساحة","Arena"],market:["السوق","Market"],farm:["المزرعة","Farm"],warehouse:["المخزن","Warehouse"],habitat:["الموطن","Habitat"]};
+    return labels[ref]?.[lang==="en"?1:0]||ref;
+  };
+  const makeIslandObject = (scene, placement, grid, underConstruction=false) => {
+    const root=new BABYLON.TransformNode("island-"+placement.kind+"-"+placement.ref,scene);
+    const spacing=0.72, center=(grid-1)/2;
+    root.position.set((placement.x+(placement.w||1)/2-center-0.5)*spacing,0.98,(placement.y+(placement.h||1)/2-center-0.5)*spacing);
+    root.rotation.y=(placement.rot||0)*Math.PI/180;
+    const baseMat=mat(scene,"object-"+placement.ref,placement.kind==="building"?(buildingPalette[placement.ref]||"#a17a50"):"#7a9b62");
+    const trim=mat(scene,"object-trim-"+placement.ref,"#e7d1a1");
+    const dark=mat(scene,"object-dark-"+placement.ref,"#584638");
+    const box=(name,w,h,d,y,material,x=0,z=0)=>{const m=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);m.position.set(x,y,z);m.material=material;m.parent=root;return m;};
+    const sphere=(name,diameter,y,material,x=0,z=0)=>{const m=BABYLON.MeshBuilder.CreateSphere(name,{diameter,segments:10},scene);m.position.set(x,y,z);m.material=material;m.parent=root;return m;};
+    if(placement.kind==="building"){
+      const wide=placement.w>1?1.18:0.86, deep=placement.h>1?1.18:0.86;
+      box("building-foundation",wide,0.16,deep,0.08,dark);
+      box("building-body",wide*0.84,0.78,deep*0.82,0.52,baseMat);
+      const roof=BABYLON.MeshBuilder.CreateCylinder("building-roof",{height:0.62,diameterTop:0,diameterBottom:Math.max(wide,deep)*1.12,tessellation:4},scene);
+      roof.rotation.y=Math.PI/4;roof.position.y=1.18;roof.material=trim;roof.parent=root;
+      box("building-door",0.2,0.4,0.035,0.35,dark,0,-deep*0.42);
+      box("building-sign",0.38,0.13,0.035,0.86,trim,0,-deep*0.43);
+      if(underConstruction){
+        const poleMat=mat(scene,"scaffold-"+placement.ref,"#d9c18e");
+        [[-wide/2,-deep/2],[wide/2,-deep/2],[-wide/2,deep/2],[wide/2,deep/2]].forEach(([x,z])=>{
+          const pole=BABYLON.MeshBuilder.CreateCylinder("scaffold-pole",{height:1.5,diameter:0.055,tessellation:6},scene);
+          pole.position.set(x,0.76,z);pole.material=poleMat;pole.parent=root;
+        });
+      }
+    } else {
+      const id=placement.ref;
+      if(id==="oak_tree"||id==="palm_tree"){
+        const trunk=BABYLON.MeshBuilder.CreateCylinder("decor-trunk",{height:0.9,diameterTop:0.12,diameterBottom:0.2,tessellation:7},scene);
+        trunk.position.y=0.48;trunk.material=dark;trunk.parent=root;
+        const crown=sphere("decor-crown",id==="oak_tree"?1.05:0.82,1.15,baseMat);
+        if(id==="palm_tree"){crown.scaling.set(1.15,0.28,1.15);for(let i=0;i<5;i++){const leaf=box("palm-frond",0.18,0.07,0.95,1.42,baseMat,Math.cos(i*1.256)*0.38,Math.sin(i*1.256)*0.38);leaf.rotation.y=i*1.256;}}
+      } else if(id==="bush"){sphere("berry-bush",0.82,0.38,baseMat);[-1,1].forEach(v=>sphere("berry",0.12,0.58,trim,v*0.2,0.1));}
+      else if(id==="flower_bed"){box("flower-bed",0.85,0.12,0.85,0.08,dark);for(let i=0;i<5;i++)sphere("flower",0.16,0.28,trim,(i-2)*0.15,Math.sin(i)*0.2);}
+      else if(id==="stone_path"){for(let i=0;i<3;i++)box("path-stone",0.28,0.08,0.28,0.08,trim,(i-1)*0.3,0);}
+      else if(id==="wood_fence"){for(let i=0;i<3;i++)box("fence-post",0.1,0.55,0.1,0.28,dark,(i-1)*0.32,0);box("fence-rail",0.95,0.09,0.09,0.42,trim);}
+      else if(id==="fountain"||id==="waterfall_pond"){const pool=BABYLON.MeshBuilder.CreateCylinder("decor-pool",{diameter:1.2,height:0.18,tessellation:24},scene);pool.position.y=0.12;pool.material=mat(scene,"pool-water","#55b9d0");pool.parent=root;if(id==="fountain"){const jet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:0.65,diameterTop:0.05,diameterBottom:0.14,tessellation:10},scene);jet.position.y=0.48;jet.material=trim;jet.parent=root;}}
+      else if(id==="crystal_lamp"){const stem=BABYLON.MeshBuilder.CreateCylinder("lamp-stem",{height:0.65,diameter:0.1},scene);stem.position.y=0.36;stem.material=dark;stem.parent=root;sphere("lamp-crystal",0.38,0.82,mat(scene,"crystal","#8bd9f4",0.3));}
+      else if(id==="guardian_statue"){box("statue-base",0.75,0.22,0.75,0.12,dark);sphere("guardian-statue",0.72,0.72,trim);const wings=box("guardian-wings",1.05,0.16,0.3,0.78,baseMat);wings.rotation.z=0.2;}
+      else sphere("decor-generic",0.7,0.35,baseMat);
+    }
+    root.metadata={islandObject:true,label:objectLabel(placement.kind,placement.ref),kind:placement.kind,ref:placement.ref};
+    return root;
+  };
+  const build = (canvas, monster = null, island = null) => {
     const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:true, antialias:true, adaptToDeviceRatio:true });
     // Cap effective pixel density to keep the scene responsive on mid-range Android phones.
     engine.setHardwareScalingLevel(Math.max(1, Math.min(2, (window.devicePixelRatio || 1) / 1.35)));
@@ -95,6 +151,9 @@
     const nestMat=mat(scene,"nest","#9a6b3d");
     const nest=BABYLON.MeshBuilder.CreateTorus("dragon-nest",{diameter:2.1,thickness:0.22,tessellation:32},scene);
     nest.position.set(0,1.02,0.6); nest.rotation.x=Math.PI/2; nest.material=nestMat;
+    const placements=Array.isArray(island?.placements)?island.placements:[];
+    const constructionNames=new Set((island?.constructions||[]).map(j=>j.building));
+    placements.forEach(p=>makeIslandObject(scene,p,island?.grid||10,p.kind==="building"&&constructionNames.has(p.ref)));
     const elementColors={Fire:"#e8503a",Water:"#2f8fe0",Nature:"#4caf50",Earth:"#9a6b3f",Air:"#8fd3c8",Electric:"#d6ae16",Ice:"#9cd8f5",Shadow:"#5b3f8c",Light:"#e8cf83",Arcane:"#c04bd6"};
     const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
     const dragons=(owned.length?owned:[null]).map((entry,index)=>{
@@ -140,7 +199,7 @@
     return {engine,scene,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
   };
   window.MWScene3D = {
-    async mount(host, monster = null) {
+    async mount(host, monster = null, island = null) {
       if (state.scene && state.canvas && host.contains(state.canvas)) return;
       this.dispose();
       const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
@@ -156,7 +215,7 @@
       try {
         await loadBabylon();
         if(!host.isConnected) return;
-        const built=build(canvas,monster); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
+        const built=build(canvas,monster,island); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
         host.querySelector(".mw3d-loading")?.remove();
       } catch(error) {
         host.innerHTML='<div class="card">تعذر تشغيل المشهد ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الجزيرة.</div>';
