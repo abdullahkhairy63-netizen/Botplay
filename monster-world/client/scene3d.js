@@ -124,10 +124,11 @@
       if (state.scene && state.canvas && host.contains(state.canvas)) return;
       this.dispose();
       const species=monster?window.MW?.getData?.()?.species?.[monster.species_id]:null;
-      const dragonName=species?(window.MW?.getLang?.()==="ar"?species.ar:species.en):"تنين البداية";
-      host.innerHTML='<div class="mw3d-loading">جاري تجهيز الجزيرة…</div><canvas class="mw3d-canvas" aria-label="جزيرة التنانين ثلاثية الأبعاد"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">اسحب لتدوير الجزيرة · قرّب بإصبعين</div>';
+      const ar=window.MW?.getLang?.()!=="en";
+      const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
+      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين":"Drag to rotate · Pinch to zoom")+'</div>';
       const info=host.querySelector(".mw3d-info");
-      info.textContent=monster?dragonName+" · Lv "+monster.level:"تنين البداية · ابدأ بجمع التنانين";
+      info.textContent=monster?dragonName+" · Lv "+monster.level:(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
       const canvas=host.querySelector("canvas");
       try {
