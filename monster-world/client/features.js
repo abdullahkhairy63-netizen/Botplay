@@ -55,6 +55,38 @@
       (placed.length?'<div class="small">'+tr("الزينة الموضوعة","Placed decorations")+'</div>'+placed.map(p=>{const d=catalog.find(x=>x.id===p.ref);return '<div class="row"><span>'+esc(d?tr(d.ar,d.en):p.ref)+'</span>'+btn("decor-remove",tr("إزالة","Remove"),'data-id="'+p.id+'')+'</div>'}).join(""):"")+
       '</section>';
   }
+  function placementFits(p,x,y,rot){
+    const w=rot%180?p.h:p.w,h=rot%180?p.w:p.h;
+    if(x<0||y<0||x+w>island.grid||y+h>island.grid)return false;
+    const used=new Set();
+    (island.placements||[]).filter(q=>q.id!==p.id).forEach(q=>{
+      const qw=q.rot%180?q.h:q.w,qh=q.rot%180?q.w:q.h;
+      for(let dx=0;dx<qw;dx++)for(let dy=0;dy<qh;dy++)used.add((q.x+dx)+","+(q.y+dy));
+    });
+    for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)if(used.has((x+dx)+","+(y+dy)))return false;
+    return true;
+  }
+  function islandEditor(){
+    const placements=island?.placements||[];
+    if(!placements.length)return '<section class="card"><b>'+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("لا توجد عناصر موضوعة بعد.","No placed objects yet.")+'</p></section>';
+    return '<section class="card"><b>✥ '+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("حرّك العنصر خانة واحدة أو دوّره 90 درجة. لا يمكن تجاوز حدود الجزيرة أو التداخل مع عنصر آخر.","Move one cell or rotate 90°. Objects cannot overlap or leave the island.")+'</p>'+
+      placements.map(p=>{
+        const label=objectLabelForEditor(p);
+        const controls=(dir,dx,dy)=>btn("placement-move",dir,'data-id="'+p.id+'" data-x="'+(p.x+dx)+'" data-y="'+(p.y+dy)+'" data-rot="'+p.rot+'" '+(placementFits(p,p.x+dx,p.y+dy,p.rot)?'':'disabled'));
+        const nextRot=(p.rot+90)%360;
+        return '<div class="card"><div class="row"><b>'+esc(label)+'</b><span class="small">('+p.x+', '+p.y+')</span></div><div class="row">'+
+          controls("↑",0,-1)+controls("↓",0,1)+controls("←",-1,0)+controls("→",1,0)+
+          btn("placement-move","↻",'data-id="'+p.id+'" data-x="'+p.x+'" data-y="'+p.y+'" data-rot="'+nextRot+'" '+(placementFits(p,p.x,p.y,nextRot)?'':'disabled'))+
+          (p.kind==="decor"?btn("decor-remove",tr("إزالة","Remove"),'data-id="'+p.id+'"'):"")+
+          '</div></div>';
+      }).join("")+'</section>';
+  }
+  const objectLabelForEditor=p=>{
+    const lang=window.MW?.getLang?.()==="en"?"en":"ar";
+    if(p.kind==="decor"){const d=data().decorations?.find(x=>x.id===p.ref);return d?.[lang]||p.ref;}
+    const labels={training_center:["مركز التدريب","Training Center"],breeding_center:["مركز التزاوج","Breeding Center"],mine:["المنجم","Mine"],laboratory:["المختبر","Laboratory"],arena:["الساحة","Arena"],market:["السوق","Market"],farm:["المزرعة","Farm"],warehouse:["المخزن","Warehouse"],habitat:["الموطن","Habitat"]};
+    return labels[p.ref]?.[lang==="en"?1:0]||p.ref;
+  };
   function build(){
     const built=island.buildings||{}, activeJobs=island.constructions||[], used=new Set();
     (island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
@@ -62,7 +94,7 @@
     return '<section class="card"><b>Island level '+island.islandLevel+'</b><p class="small">Builders: '+activeJobs.length+'/2</p>'+
       activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+
       '<section class="card"><b>Your buildings</b>'+Object.entries(built).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · Lv '+v+'</span>'+btn("upgrade","Upgrade",'data-building="'+k+'"')+'</div>').join("")+'</section>'+
-      '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>'+decorations();
+      '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>'+decorations()+islandEditor();
   }
   function breed(){
     const eligible=(state().monsters||[]).filter(m=>m.stage>=2&&m.level>=15&&m.state==="idle");
@@ -118,6 +150,9 @@
         await window.MW.act("decor/place",{item:b.dataset.item,...spot});
       }
       if(a==="decor-remove")await window.MW.act("decor/remove",{id:b.dataset.id});
+      if(a==="placement-move"){
+        await window.MW.act("island/move",{id:b.dataset.id,x:Number(b.dataset.x),y:Number(b.dataset.y),rot:Number(b.dataset.rot)});
+      }
       if(a==="breed")await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});
       if(a==="train-start")await window.MW.act("training/start",{monsterId:$("#fx-trainee").value,element:$("#fx-element").value});
       if(a==="train-collect")await window.MW.act("training/collect",{jobId:id});
