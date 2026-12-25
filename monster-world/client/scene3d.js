@@ -7,7 +7,7 @@
       const script = document.createElement("script");
       script.src = "https://cdn.babylonjs.com/babylon.js";
       script.onload = resolve;
-      script.onerror = () => reject(new Error("تعذر تحميل محرك العرض ثلاثي الأبعاد"));
+      script.onerror = () => { state.loading = null; script.remove(); reject(new Error("تعذر تحميل محرك العرض ثلاثي الأبعاد")); };
       document.head.appendChild(script);
     });
     return state.loading;
@@ -54,7 +54,9 @@
     return root;
   };
   const build = (canvas) => {
-    const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:true, antialias:true });
+    const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:true, antialias:true, adaptToDeviceRatio:true });
+    // Cap effective pixel density to keep the scene responsive on mid-range Android phones.
+    engine.setHardwareScalingLevel(Math.max(1, Math.min(2, (window.devicePixelRatio || 1) / 1.35)));
     const scene = new BABYLON.Scene(engine);
     scene.clearColor = new BABYLON.Color4(0.48, 0.76, 0.88, 1);
     const camera = new BABYLON.ArcRotateCamera("island-camera", -Math.PI/2, 1.12, 12.5, new BABYLON.Vector3(0,0.6,0), scene);
@@ -94,6 +96,7 @@
     const nest=BABYLON.MeshBuilder.CreateTorus("dragon-nest",{diameter:2.1,thickness:0.22,tessellation:32},scene);
     nest.position.set(0,1.02,0.6); nest.rotation.x=Math.PI/2; nest.material=nestMat;
     const dragon=makeDragon(scene); dragon.position.z=0.45;
+    const wings=dragon.getChildMeshes().filter(m=>m.metadata?.wing);
     for(let i=0;i<10;i++){
       const stone=BABYLON.MeshBuilder.CreateSphere("shore-stone",{diameter:0.45+((i%3)*0.12),segments:8},scene);
       const a=i*Math.PI*2/10; stone.position.set(Math.cos(a)*4.0,0.95,Math.sin(a)*4.0);
@@ -104,11 +107,15 @@
       t+=engine.getDeltaTime()/1000;
       dragon.position.y=0.12+Math.sin(t*1.8)*0.09;
       dragon.rotation.y=Math.sin(t*0.42)*0.13;
-      dragon.getChildMeshes().filter(m=>m.metadata?.wing).forEach(w=>{w.rotation.x=Math.sin(t*3.1)*0.22;});
+      wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1)*0.22;});
     });
-    engine.runRenderLoop(()=>{if(!scene.isDisposed)scene.render()});
-    const resize=()=>engine.resize(); window.addEventListener("resize",resize);
-    return {engine,scene,dispose(){window.removeEventListener("resize",resize);scene.dispose();engine.dispose();}};
+    const render=()=>{if(!scene.isDisposed)scene.render();};
+    engine.runRenderLoop(render);
+    const resize=()=>engine.resize();
+    const visibility=()=>{if(document.hidden)engine.stopRenderLoop(render);else engine.runRenderLoop(render);};
+    window.addEventListener("resize",resize);
+    document.addEventListener("visibilitychange",visibility);
+    return {engine,scene,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
   };
   window.MWScene3D = {
     async mount(host) {
