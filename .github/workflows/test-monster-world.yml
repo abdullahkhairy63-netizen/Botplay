@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - staging/unpack-audit
+      - feature/monster-world-3d-island
     paths:
       - "monster-world/**"
       - ".github/workflows/test-monster-world.yml"
