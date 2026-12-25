@@ -37,6 +37,24 @@
       plots.map(p=>{const c=data().crops.find(x=>x.id===p.crop_id);return '<div class="row"><span>'+esc(c?.en||p.crop_id)+'</span><b>'+(p.ready_at<=now?'Ready':Math.ceil((p.ready_at-now)/60)+' min')+'</b></div>'}).join("")+
       btn("harvest","Harvest ready crops",' '+(plots.some(p=>p.ready_at<=now)?'':'disabled'))+'</section><section class="card"><b>Plant a crop</b><select id="fx-crop" class="field">'+cropOptions+'</select><select id="fx-plot" class="field">'+free.map(i=>'<option value="'+i+'">Plot '+(i+1)+'</option>').join("")+'</select>'+btn("plant","Plant",free.length?'':'disabled')+'</section>';
   }
+  function freeSpot(w=1,h=1){
+    const used=new Set();
+    (island?.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
+    for(let y=0;y<=island.grid-h;y++)for(let x=0;x<=island.grid-w;x++){
+      let free=true;for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)if(used.has((x+dx)+","+(y+dy)))free=false;
+      if(free)return{x,y};
+    }
+    return null;
+  }
+  function decorations(){
+    const catalog=data().decorations||[], placed=(island?.placements||[]).filter(p=>p.kind==="decor");
+    return '<section class="card"><b>🌿 '+tr("زينة الجزيرة","Island decorations")+'</b>'+
+      catalog.map(d=>{const count=Number(state().resources?.["decor_"+d.id]||0);return '<div class="row"><span>'+esc(tr(d.ar,d.en))+' · '+d.price+' 🪙 · ×'+count+'</span>'+
+        btn("decor-buy",tr("شراء","Buy"),'data-item="'+d.id+'" '+(island.islandLevel<d.unlock?'disabled':''))+
+        (count?btn("decor-place",tr("وضع","Place"),'data-item="'+d.id+'"'):"")+'</div>'}).join("")+
+      (placed.length?'<div class="small">'+tr("الزينة الموضوعة","Placed decorations")+'</div>'+placed.map(p=>{const d=catalog.find(x=>x.id===p.ref);return '<div class="row"><span>'+esc(d?tr(d.ar,d.en):p.ref)+'</span>'+btn("decor-remove",tr("إزالة","Remove"),'data-id="'+p.id+'')+'</div>'}).join(""):"")+
+      '</section>';
+  }
   function build(){
     const built=island.buildings||{}, activeJobs=island.constructions||[], used=new Set();
     (island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
@@ -44,7 +62,7 @@
     return '<section class="card"><b>Island level '+island.islandLevel+'</b><p class="small">Builders: '+activeJobs.length+'/2</p>'+
       activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+
       '<section class="card"><b>Your buildings</b>'+Object.entries(built).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · Lv '+v+'</span>'+btn("upgrade","Upgrade",'data-building="'+k+'"')+'</div>').join("")+'</section>'+
-      '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>';
+      '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>'+decorations();
   }
   function breed(){
     const eligible=(state().monsters||[]).filter(m=>m.stage>=2&&m.level>=15&&m.state==="idle");
@@ -93,6 +111,13 @@
         if(!spot)throw new Error("No free space");
         await window.MW.act("island/build",{building:b.dataset.building,...spot});
       }
+      if(a==="decor-buy")await window.MW.act("decor/buy",{item:b.dataset.item});
+      if(a==="decor-place"){
+        const item=data().decorations.find(d=>d.id===b.dataset.item),spot=item&&freeSpot(item.w,item.h);
+        if(!spot)throw new Error("No free space");
+        await window.MW.act("decor/place",{item:b.dataset.item,...spot});
+      }
+      if(a==="decor-remove")await window.MW.act("decor/remove",{id:b.dataset.id});
       if(a==="breed")await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});
       if(a==="train-start")await window.MW.act("training/start",{monsterId:$("#fx-trainee").value,element:$("#fx-element").value});
       if(a==="train-collect")await window.MW.act("training/collect",{jobId:id});
