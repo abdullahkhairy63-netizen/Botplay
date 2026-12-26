@@ -10,7 +10,7 @@
   featureNav.setAttribute("aria-label","Game features");
   main.parentNode.insertBefore(featureNav,main);
   tabs.forEach(([id,ar,en])=>{const b=document.createElement("button");b.dataset.featureTab=id;b.textContent=window.MW?.getLang?.()==="en"?en:ar;featureNav.appendChild(b)});
-  let active="monsters", island=null, jobs=[];
+  let active="monsters", island=null, jobs=[], selectedPlacementId=null;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const tr=(ar,en)=>window.MW?.getLang?.()==="ar"?ar:en;
   const state=()=>window.MW?.getState?.(), data=()=>window.MW?.getData?.();
@@ -70,12 +70,12 @@
   function islandEditor(){
     const placements=island?.placements||[];
     if(!placements.length)return '<section class="card"><b>'+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("لا توجد عناصر موضوعة بعد.","No placed objects yet.")+'</p></section>';
-    return '<section class="card"><b>✥ '+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("حرّك العنصر خانة واحدة أو دوّره 90 درجة. لا يمكن تجاوز حدود الجزيرة أو التداخل مع عنصر آخر.","Move one cell or rotate 90°. Objects cannot overlap or leave the island.")+'</p>'+
+    return '<style>.mw-placement-row{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0}.mw-placement-row.selected{border-color:#ffe07a;background:#ffe07a18;box-shadow:0 0 0 1px #ffe07a55}</style><section class="card"><b>✥ '+tr("محرر الجزيرة","Island editor")+'</b><p class="small">'+tr("اضغط على عنصر في الجزيرة أو اسمه هنا لتحديده، ثم حرّكه أو دوّره. لا يمكن تجاوز الحدود أو التداخل.","Tap an island object or its name here to select it, then move or rotate it. Bounds and collision checks apply.")+'</p>'+
       placements.map(p=>{
         const label=objectLabelForEditor(p);
         const controls=(dir,dx,dy)=>btn("placement-move",dir,'data-id="'+p.id+'" data-x="'+(p.x+dx)+'" data-y="'+(p.y+dy)+'" data-rot="'+currentRot+'" '+(placementFits(p,p.x+dx,p.y+dy,currentRot)?'':'disabled'));
         const currentRot=Number(p.rot||0),nextRot=(currentRot+90)%360;
-        return '<div class="card"><div class="row"><b>'+esc(label)+'</b><span class="small">('+p.x+', '+p.y+')</span></div><div class="row">'+
+        return '<div class="mw-placement-row '+(String(p.id)===String(selectedPlacementId)?'selected':'')+'" data-select-placement="'+esc(p.id)+'"><div class="row"><b>'+esc(label)+'</b><span class="small">('+p.x+', '+p.y+')</span></div><div class="row">'+
           controls("↑",0,-1)+controls("↓",0,1)+controls("←",-1,0)+controls("→",1,0)+
           btn("placement-move","↻",'data-id="'+p.id+'" data-x="'+p.x+'" data-y="'+p.y+'" data-rot="'+nextRot+'" '+(placementFits(p,p.x,p.y,nextRot)?'':'disabled'))+
           (p.kind==="decor"?btn("decor-remove",tr("إزالة","Remove"),'data-id="'+p.id+'"'):"")+
@@ -118,7 +118,7 @@
     featureNav.querySelectorAll("button").forEach(b=>{const item=tabs.find(x=>x[0]===b.dataset.featureTab);b.classList.toggle("on",b.dataset.featureTab===active);if(item)b.textContent=window.MW?.getLang?.()==="en"?item[2]:item[1];});
     if(active!=="island3d") window.MWScene3D?.dispose();
     main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
-    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island);
+    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island,id=>{selectedPlacementId=String(id);render();});
   }
   document.addEventListener("click",async e=>{
     const primary=e.target.closest("nav [data-t]");
@@ -129,6 +129,8 @@
     }
     const tab=e.target.closest(".mw-feature-nav [data-feature-tab]");
     if(tab){if(active==="island3d"&&tab.dataset.featureTab!=="island3d")window.MWScene3D?.dispose();active=tab.dataset.featureTab;load();return}
+    const placement=e.target.closest("[data-select-placement]");
+    if(placement){selectedPlacementId=String(placement.dataset.selectPlacement);window.MWScene3D?.setSelectedPlacement(selectedPlacementId);render();return;}
     const b=e.target.closest("[data-x]");if(!b)return;
     b.disabled=true;
     try{
@@ -150,9 +152,10 @@
         if(!spot)throw new Error("No free space");
         await window.MW.act("decor/place",{item:b.dataset.item,...spot});
       }
-      if(a==="decor-remove")await window.MW.act("decor/remove",{id:b.dataset.id});
+      if(a==="decor-remove"){await window.MW.act("decor/remove",{id:b.dataset.id});if(String(selectedPlacementId)===String(b.dataset.id))selectedPlacementId=null;}
       if(a==="placement-move"){
         await window.MW.act("island/move",{id:b.dataset.id,x:Number(b.dataset.x),y:Number(b.dataset.y),rot:Number(b.dataset.rot)});
+        selectedPlacementId=String(b.dataset.id);
       }
       if(a==="breed")await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});
       if(a==="train-start")await window.MW.act("training/start",{monsterId:$("#fx-trainee").value,element:$("#fx-element").value});
