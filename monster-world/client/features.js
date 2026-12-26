@@ -113,12 +113,15 @@
       jobs.map(j=>'<div class="row"><span>'+esc(name(j.species_id))+' · +'+j.xp+' XP</span>'+(j.done?'Done':j.ends_at<=window.MW.getTime()?btn("train-collect","Collect",'data-id="'+j.id+'"'):Math.ceil((j.ends_at-window.MW.getTime())/60)+' min')+'</div>').join("")+'</section>';
   }
   function island3d(){return '<style>.mw3d-wrap{position:relative;height:min(68vh,620px);min-height:390px;overflow:hidden;border-radius:18px;background:linear-gradient(#82c5df,#287e9b);border:2px solid #d2b77d}.mw3d-canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}.mw3d-loading,.mw3d-hint{position:absolute;z-index:2;left:10px;right:10px;text-align:center;color:#fff;text-shadow:0 1px 4px #123}.mw3d-loading{top:45%;font-weight:700}.mw3d-hint{bottom:10px;font-size:12px;pointer-events:none}</style><section class="card"><div class="row"><b>جزيرة التنانين</b><span class="small">معاينة ثلاثية الأبعاد</span></div><p class="small">اسحب لتدوير الكاميرا واستخدم إصبعين للتقريب.</p></section><div class="mw3d-wrap" id="mw3d-host"></div><section class="card small">المشهد الأول: جزيرة عائمة وتنين البداية بحركة تنفّس ورفرفة بسيطة. هذا نموذج تأسيسي، وستضاف نماذج GLB والتفاعلات لاحقًا.</section>';}
+  function syncPlacementSelection(){
+    main.querySelectorAll("[data-select-placement]").forEach(row=>row.classList.toggle("selected",String(row.dataset.selectPlacement)===String(selectedPlacementId)));
+  }
   function render(){
     if(!state()||!data())return;
     featureNav.querySelectorAll("button").forEach(b=>{const item=tabs.find(x=>x[0]===b.dataset.featureTab);b.classList.toggle("on",b.dataset.featureTab===active);if(item)b.textContent=window.MW?.getLang?.()==="en"?item[2]:item[1];});
     if(active!=="island3d") window.MWScene3D?.dispose();
     main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
-    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island,id=>{selectedPlacementId=String(id);render();});
+    if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island,id=>{selectedPlacementId=String(id);syncPlacementSelection();});
   }
   document.addEventListener("click",async e=>{
     const primary=e.target.closest("nav [data-t]");
@@ -131,7 +134,7 @@
     if(tab){if(active==="island3d"&&tab.dataset.featureTab!=="island3d")window.MWScene3D?.dispose();active=tab.dataset.featureTab;load();return}
     const b=e.target.closest("[data-x]");
     const placement=e.target.closest("[data-select-placement]");
-    if(placement&&!b){selectedPlacementId=String(placement.dataset.selectPlacement);window.MWScene3D?.setSelectedPlacement(selectedPlacementId);render();return;}
+    if(placement&&!b){selectedPlacementId=String(placement.dataset.selectPlacement);window.MWScene3D?.setSelectedPlacement(selectedPlacementId);syncPlacementSelection();return;}
     if(!b)return;
     b.disabled=true;
     try{
