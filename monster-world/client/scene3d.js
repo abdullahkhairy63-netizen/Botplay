@@ -1,5 +1,5 @@
 (() => {
-  const state = { engine: null, scene: null, canvas: null, frame: 0, loading: null };
+  const state = { engine: null, scene: null, canvas: null, frame: 0, loading: null, selectedPlacementId: null };
   const loadBabylon = () => {
     if (window.BABYLON) return Promise.resolve();
     if (state.loading) return state.loading;
@@ -107,10 +107,14 @@
       else if(id==="guardian_statue"){box("statue-base",0.75,0.22,0.75,0.12,dark);sphere("guardian-statue",0.72,0.72,trim);const wings=box("guardian-wings",1.05,0.16,0.3,0.78,baseMat);wings.rotation.z=0.2;}
       else sphere("decor-generic",0.7,0.35,baseMat);
     }
-    root.metadata={islandObject:true,label:objectLabel(placement.kind,placement.ref),kind:placement.kind,ref:placement.ref};
+    const selectionRing=BABYLON.MeshBuilder.CreateTorus("placement-selection",{diameter:1.45,thickness:0.075,tessellation:32},scene);
+    selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=0.055;
+    selectionRing.material=mat(scene,"placement-selection-material","#ffe07a",0.35);
+    selectionRing.isPickable=false;selectionRing.parent=root;selectionRing.setEnabled(false);
+    root.metadata={islandObject:true,id:String(placement.id),label:objectLabel(placement.kind,placement.ref),kind:placement.kind,ref:placement.ref,selectionRing};
     return root;
   };
-  const build = (canvas, monster = null, island = null) => {
+  const build = (canvas, monster = null, island = null, onPlacementSelect = null) => {
     const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:false, stencil:true, antialias:true, adaptToDeviceRatio:true });
     // Cap effective pixel density to keep the scene responsive on mid-range Android phones.
     engine.setHardwareScalingLevel(Math.max(1, Math.min(2, (window.devicePixelRatio || 1) / 1.35)));
@@ -154,7 +158,10 @@
     nest.position.set(0,1.02,0.6); nest.rotation.x=Math.PI/2; nest.material=nestMat;
     const placements=Array.isArray(island?.placements)?island.placements:[];
     const constructionNames=new Set((island?.constructions||[]).map(j=>j.building));
-    placements.forEach(p=>makeIslandObject(scene,p,island?.grid||10,p.kind==="building"&&constructionNames.has(p.ref)));
+    const placementNodes=new Map();
+    placements.forEach(p=>{const node=makeIslandObject(scene,p,island?.grid||10,p.kind==="building"&&constructionNames.has(p.ref));placementNodes.set(String(p.id),node);});
+    const applySelection=id=>{state.selectedPlacementId=id==null?null:String(id);placementNodes.forEach((node,key)=>node.metadata.selectionRing?.setEnabled(key===state.selectedPlacementId));};
+    applySelection(state.selectedPlacementId);
     const elementColors={Fire:"#e8503a",Water:"#2f8fe0",Nature:"#4caf50",Earth:"#9a6b3f",Air:"#8fd3c8",Electric:"#d6ae16",Ice:"#9cd8f5",Shadow:"#5b3f8c",Light:"#e8cf83",Arcane:"#c04bd6"};
     const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
     const dragons=(owned.length?owned:[null]).map((entry,index)=>{
@@ -170,7 +177,7 @@
       if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK||!pointerInfo.pickInfo?.hit)return;
       let node=pointerInfo.pickInfo.pickedMesh;
       while(node&&!node.metadata?.ownedMonster&&!node.metadata?.islandObject)node=node.parent;
-      if(node?.metadata?.islandObject){window.MW?.toast?.(node.metadata.label);return;}
+      if(node?.metadata?.islandObject){applySelection(node.metadata.id);onPlacementSelect?.(node.metadata.id);window.MW?.toast?.(node.metadata.label);return;}
       const selected=node?.metadata?.ownedMonster;
       if(selected){
         const selectedSpecies=window.MW?.getData?.()?.species?.[selected.species_id];
@@ -198,10 +205,10 @@
     const visibility=()=>{if(document.hidden)engine.stopRenderLoop(render);else engine.runRenderLoop(render);};
     window.addEventListener("resize",resize);
     document.addEventListener("visibilitychange",visibility);
-    return {engine,scene,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
+    return {engine,scene,selectPlacement:applySelection,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
   };
   window.MWScene3D = {
-    async mount(host, monster = null, island = null) {
+    async mount(host, monster = null, island = null, onPlacementSelect = null) {
       if (state.scene && state.canvas && host.contains(state.canvas)) return;
       this.dispose();
       const owned=Array.isArray(monster)?monster.slice(0,3):(monster?[monster]:[]);
@@ -217,13 +224,14 @@
       try {
         await loadBabylon();
         if(!host.isConnected) return;
-        const built=build(canvas,monster,island); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
+        const built=build(canvas,monster,island,onPlacementSelect); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
         host.querySelector(".mw3d-loading")?.remove();
       } catch(error) {
         host.innerHTML='<div class="card">تعذر تشغيل المشهد ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الجزيرة.</div>';
         console.error("MONSTER WORLD 3D:",error);
       }
     },
+    setSelectedPlacement(id) { state.selectedPlacementId=id==null?null:String(id); state.frame?.selectPlacement?.(state.selectedPlacementId); },
     dispose() {
       if(state.frame){state.frame.dispose();state.frame=null;}
       state.engine=null;state.scene=null;state.canvas=null;
