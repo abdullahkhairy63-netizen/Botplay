@@ -34,8 +34,10 @@ Implemented and locally tested: Telegram initData validation, signed sessions, D
 Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; building gameplay for mine/lab/arena/market; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
 
 ## Next steps
-1. Complete the dedicated feature-navigation and owned-monster integration checks in CI.
+1. Verify the 3D selection/highlight bridge in CI, then test it in Telegram Android WebView.
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
 4. Test the island editor in Telegram Android WebView; then consider direct touch-drag controls only if they remain reliable on low-end devices.
 5. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
+
+- Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight.
