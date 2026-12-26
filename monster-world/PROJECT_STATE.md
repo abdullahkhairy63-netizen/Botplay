@@ -14,6 +14,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - The Buildings screen now exposes the existing decoration catalog and `decor/buy`, `decor/place`, and `decor/remove` actions, with a free-cell finder based on the saved grid placements.
 - Added a safe island placement editor: move any placed building/decoration one grid cell in four directions or rotate by 90 degrees. Client-side collision/bounds checks mirror the server's existing `island/move` rules; server remains authoritative.
 - Improved the procedural dragon silhouette with triangulated wing membranes, wing ribs, back spikes, claw details, and a shaped tail tip; key buildings now have distinct landmark details (domes, towers, mine vent, farm silo, market awnings). These remain lightweight procedural meshes, not imported production assets. The island underside now has tapered floating-rock shards, and selection rings scale with placement footprint.
+- Added lightweight ambient motion to the 3D island: four low-cost shoreline ripple rings, five floating light motes, and a soft pulse on placed crystal lamps. Effects use a small fixed mesh count and no custom shader.
 - Still no GLB production art, offline engine bundle, direct touch-drag editor, or Telegram Android device performance verification.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
