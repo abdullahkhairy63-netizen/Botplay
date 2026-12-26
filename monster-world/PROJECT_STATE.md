@@ -40,4 +40,4 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 4. Test the island editor in Telegram Android WebView; then consider direct touch-drag controls only if they remain reliable on low-end devices.
 5. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
 
-- Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight.
+- Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight. Editor action buttons take priority over row selection so move/rotate/remove controls remain clickable.
