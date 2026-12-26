@@ -132,7 +132,7 @@
     selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=0.055;
     selectionRing.material=mat(scene,"placement-selection-material","#ffe07a",0.35);
     selectionRing.isPickable=false;selectionRing.parent=root;selectionRing.setEnabled(false);
-    root.metadata={islandObject:true,id:String(placement.id),label:objectLabel(placement.kind,placement.ref),kind:placement.kind,ref:placement.ref,selectionRing};
+    root.metadata={islandObject:true,id:String(placement.id),label:objectLabel(placement.kind,placement.ref),kind:placement.kind,ref:placement.ref,w:placement.w||1,h:placement.h||1,selectionRing};
     return root;
   };
   const build = (canvas, monster = null, island = null, onPlacementSelect = null) => {
@@ -210,7 +210,30 @@
       const picked=pointerInfo.pickInfo.pickedMesh;
       let node=picked;
       while(node&&!node.metadata?.ownedMonster&&!node.metadata?.islandObject)node=node.parent;
-      if(node?.metadata?.islandObject){applySelection(node.metadata.id);onPlacementSelect?.(node.metadata.id);window.MW?.toast?.(node.metadata.label);return;}
+      if(node?.metadata?.islandObject){
+        applySelection(node.metadata.id);onPlacementSelect?.(node.metadata.id);
+        if(activeDragon){
+          const origin=node.position;
+          const awayX=activeDragon.root.position.x-origin.x,awayZ=activeDragon.root.position.z-origin.z;
+          const baseAngle=Math.atan2(awayZ,awayX);
+          const ownRadius=Math.max(node.metadata.w,node.metadata.h)*0.55+0.58;
+          const candidates=Array.from({length:8},(_,i)=>{
+            const angle=baseAngle+i*Math.PI/4;
+            return new BABYLON.Vector3(origin.x+Math.cos(angle)*ownRadius,activeDragon.root.position.y,origin.z+Math.sin(angle)*ownRadius);
+          }).sort((a,b)=>BABYLON.Vector3.DistanceSquared(a,activeDragon.root.position)-BABYLON.Vector3.DistanceSquared(b,activeDragon.root.position));
+          const spot=candidates.find(point=>{
+            if(Math.hypot(point.x,point.z)>3.12)return false;
+            return Array.from(placementNodes.values()).every(other=>{
+              const dx=point.x-other.position.x,dz=point.z-other.position.z;
+              const radius=Math.max(other.metadata.w||1,other.metadata.h||1)*(other.metadata.kind==="building"?0.62:0.48)+0.42;
+              return Math.hypot(dx,dz)>radius;
+            });
+          });
+          if(spot){activeDragon.moveTarget=spot;activeDragon.reaction=1;}
+          else window.MW?.toast?.(window.MW?.getLang?.()==="en"?"No clear space beside this object":"مفيش مساحة فاضية جنب العنصر ده");
+        }
+        window.MW?.toast?.(node.metadata.label);return;
+      }
       const selected=node?.metadata?.ownedMonster;
       if(selected){
         const dragon=dragons.find(item=>item.root===node);
@@ -286,7 +309,7 @@
       const species=first?window.MW?.getData?.()?.species?.[first.species_id]:null;
       const ar=window.MW?.getLang?.()!=="en";
       const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
-      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-controls" aria-label="'+(ar?"أدوات الكاميرا":"Camera controls")+'"><button type="button" data-camera="zoom-in" aria-label="'+(ar?"تقريب":"Zoom in")+'">+</button><button type="button" data-camera="zoom-out" aria-label="'+(ar?"إبعاد":"Zoom out")+'">−</button><button type="button" data-camera="reset" aria-label="'+(ar?"إعادة زاوية الكاميرا":"Reset camera")+'">↺</button></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين أو بالأزرار · اضغط على تنين":"Drag to rotate · Pinch or use controls to zoom · Tap a dragon, then tap open ground to move it")+'</div>';
+      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-controls" aria-label="'+(ar?"أدوات الكاميرا":"Camera controls")+'"><button type="button" data-camera="zoom-in" aria-label="'+(ar?"تقريب":"Zoom in")+'">+</button><button type="button" data-camera="zoom-out" aria-label="'+(ar?"إبعاد":"Zoom out")+'">−</button><button type="button" data-camera="reset" aria-label="'+(ar?"إعادة زاوية الكاميرا":"Reset camera")+'">↺</button></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين أو بالأزرار · اضغط على تنين ثم العشب أو مبنى ليقترب منه":"Drag to rotate · Pinch or use controls to zoom · Tap a dragon, then tap open ground or an object to move it nearby")+'</div>';
       const info=host.querySelector(".mw3d-info");
       info.textContent=first?dragonName+" · Lv "+first.level+(owned.length>1?(ar?" · +"+(owned.length-1)+" تنين":" · +"+(owned.length-1)+" dragons"):""):(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
