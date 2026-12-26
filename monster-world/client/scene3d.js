@@ -145,6 +145,8 @@
     camera.lowerRadiusLimit = 8; camera.upperRadiusLimit = 17;
     camera.lowerBetaLimit = 0.72; camera.upperBetaLimit = 1.42;
     camera.wheelPrecision = 65; camera.panningSensibility = 0;
+    camera.angularSensibilityX = 900; camera.angularSensibilityY = 900;
+    camera.pinchDeltaPercentage = 0.012; camera.inertia = 0.82;
     camera.attachControl(canvas, true);
     const hemi = new BABYLON.HemisphericLight("sky-light", new BABYLON.Vector3(0,1,0), scene);
     hemi.intensity = 0.86;
@@ -242,7 +244,7 @@
     const visibility=()=>{if(document.hidden)engine.stopRenderLoop(render);else engine.runRenderLoop(render);};
     window.addEventListener("resize",resize);
     document.addEventListener("visibilitychange",visibility);
-    return {engine,scene,selectPlacement:applySelection,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
+    return {engine,scene,camera,selectPlacement:applySelection,dispose(){window.removeEventListener("resize",resize);document.removeEventListener("visibilitychange",visibility);engine.stopRenderLoop(render);scene.dispose();engine.dispose();}};
   };
   window.MWScene3D = {
     async mount(host, monster = null, island = null, onPlacementSelect = null) {
@@ -253,7 +255,7 @@
       const species=first?window.MW?.getData?.()?.species?.[first.species_id]:null;
       const ar=window.MW?.getLang?.()!=="en";
       const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
-      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين · اضغط على تنين":"Drag to rotate · Pinch to zoom · Tap a dragon")+'</div>';
+      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-controls" aria-label="'+(ar?"أدوات الكاميرا":"Camera controls")+'"><button type="button" data-camera="zoom-in" aria-label="'+(ar?"تقريب":"Zoom in")+'">+</button><button type="button" data-camera="zoom-out" aria-label="'+(ar?"إبعاد":"Zoom out")+'">−</button><button type="button" data-camera="reset" aria-label="'+(ar?"إعادة زاوية الكاميرا":"Reset camera")+'">↺</button></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين أو بالأزرار · اضغط على تنين":"Drag to rotate · Pinch or use controls to zoom · Tap a dragon")+'</div>';
       const info=host.querySelector(".mw3d-info");
       info.textContent=first?dragonName+" · Lv "+first.level+(owned.length>1?(ar?" · +"+(owned.length-1)+" تنين":" · +"+(owned.length-1)+" dragons"):""):(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
@@ -261,7 +263,23 @@
       try {
         await loadBabylon();
         if(!host.isConnected) return;
-        const built=build(canvas,monster,island,onPlacementSelect); state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
+        const built=build(canvas,monster,island,onPlacementSelect);
+        const controls=Array.from(host.querySelectorAll("[data-camera]"));
+        const cameraAction=event=>{
+          event.stopPropagation();
+          const action=event.currentTarget.dataset.camera;
+          if(action==="zoom-in")built.camera.radius=Math.max(built.camera.lowerRadiusLimit,built.camera.radius-1.25);
+          else if(action==="zoom-out")built.camera.radius=Math.min(built.camera.upperRadiusLimit,built.camera.radius+1.25);
+          else{
+            built.camera.alpha=-Math.PI/2;built.camera.beta=1.12;built.camera.radius=12.5;
+            built.camera.setTarget(new BABYLON.Vector3(0,0.6,0));
+            built.camera.inertialAlphaOffset=0;built.camera.inertialBetaOffset=0;built.camera.inertialRadiusOffset=0;
+          }
+        };
+        controls.forEach(control=>control.addEventListener("click",cameraAction));
+        const disposeBuilt=built.dispose;
+        built.dispose=()=>{controls.forEach(control=>control.removeEventListener("click",cameraAction));disposeBuilt();};
+        state.engine=built.engine; state.scene=built.scene; state.canvas=canvas; state.frame=built;
         host.querySelector(".mw3d-loading")?.remove();
       } catch(error) {
         host.innerHTML='<div class="card">تعذر تشغيل المشهد ثلاثي الأبعاد. تحقق من اتصال الإنترنت ثم أعد فتح الجزيرة.</div>';
