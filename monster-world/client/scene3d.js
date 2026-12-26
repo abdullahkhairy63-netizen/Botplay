@@ -41,15 +41,24 @@
       pupil.position.set(side*0.22, 1.72, -1.11); pupil.material = pupilMat; pupil.parent = root;
       const horn = BABYLON.MeshBuilder.CreateCylinder("dragon-horn", {height:0.34, diameterTop:0, diameterBottom:0.14, tessellation:10}, scene);
       horn.position.set(side*0.27, 2.02, -0.55); horn.rotation.z = side*-0.28; horn.material = hornMat; horn.parent = root;
-      const wing = BABYLON.MeshBuilder.CreateSphere("dragon-wing", {diameter:1, segments:16}, scene);
-      wing.scaling.set(0.78, 0.08, 0.52); wing.position.set(side*0.67, 1.42, 0.02);
-      wing.rotation.z = side*-0.22; wing.rotation.y = side*0.48; wing.material = bodyMat; wing.parent = root;
-      wing.metadata = { wing: true, side };
+      const wing = new BABYLON.Mesh("dragon-wing-membrane",scene);
+      const sign=side;
+      const positions=[sign*0.48,1.48,0.12, sign*1.12,1.72,0.34, sign*1.42,1.34,0.72, sign*0.92,1.22,0.88, sign*0.56,1.31,0.56];
+      const indices=side>0?[0,1,4,1,2,4,2,3,4]:[0,4,1,1,4,2,2,4,3];
+      const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+      const wingData=new BABYLON.VertexData();wingData.positions=positions;wingData.indices=indices;wingData.normals=normals;wingData.applyToMesh(wing);
+      wing.material=bodyMat;wing.parent=root;wing.metadata={wing:true,side};
+      const rib=BABYLON.MeshBuilder.CreateCylinder("dragon-wing-rib",{height:0.92,diameter:0.045,tessellation:7},scene);
+      rib.position.set(side*0.94,1.49,0.47);rib.rotation.z=side*-0.24;rib.material=bellyMat;rib.parent=root;
       const leg = BABYLON.MeshBuilder.CreateSphere("dragon-leg", {diameter:0.32, segments:12}, scene);
       leg.scaling.y = 1.25; leg.position.set(side*0.42, 0.67, -0.25); leg.material = bodyMat; leg.parent = root;
+      for(let toe=0;toe<3;toe++){const claw=BABYLON.MeshBuilder.CreateSphere("dragon-claw",{diameter:0.09,segments:8},scene);claw.scaling.set(0.7,0.7,1.5);claw.position.set(side*0.42+(toe-1)*0.1,0.55,-0.39);claw.material=hornMat;claw.parent=root;}
     });
     const tail = BABYLON.MeshBuilder.CreateCylinder("dragon-tail", {height:0.9, diameterTop:0.05, diameterBottom:0.28, tessellation:12}, scene);
     tail.position.set(0, 0.98, 0.9); tail.rotation.x = Math.PI/2.35; tail.material = bodyMat; tail.parent = root;
+    const tailTip=BABYLON.MeshBuilder.CreateSphere("dragon-tail-tip",{diameter:0.28,segments:10},scene);
+    tailTip.position.set(0,0.78,1.32);tailTip.scaling.set(1,0.7,1.3);tailTip.material=hornMat;tailTip.parent=root;
+    for(let i=0;i<4;i++){const spike=BABYLON.MeshBuilder.CreateCylinder("dragon-back-spike",{height:0.24,diameterTop:0,diameterBottom:0.13,tessellation:7},scene);spike.position.set(0,1.62-i*0.16,0.12+i*0.3);spike.rotation.x=Math.PI/2;spike.material=hornMat;spike.parent=root;}
     root.position.y = 0.1;
     return root;
   };
@@ -84,6 +93,18 @@
       roof.rotation.y=Math.PI/4;roof.position.y=1.18;roof.material=trim;roof.parent=root;
       box("building-door",0.2,0.4,0.035,0.35,dark,0,-deep*0.42);
       box("building-sign",0.38,0.13,0.035,0.86,trim,0,-deep*0.43);
+      if(placement.ref==="breeding_center"||placement.ref==="laboratory"){
+        const dome=BABYLON.MeshBuilder.CreateSphere("building-dome",{diameter:0.72,segments:12},scene);
+        dome.scaling.y=0.72;dome.position.set(0,1.18,0);dome.material=mat(scene,"building-dome-"+placement.ref,placement.ref==="laboratory"?"#8bd9e8":"#c5a8ed",0.3);dome.parent=root;
+      } else if(placement.ref==="training_center"||placement.ref==="arena"){
+        for(let side=-1;side<=1;side+=2){const tower=BABYLON.MeshBuilder.CreateCylinder("building-tower",{height:1.02,diameter:0.2,tessellation:8},scene);tower.position.set(side*wide*0.43,0.72,0);tower.material=trim;tower.parent=root;}
+      } else if(placement.ref==="mine"){
+        const chimney=BABYLON.MeshBuilder.CreateCylinder("mine-vent",{height:0.62,diameter:0.28,tessellation:8},scene);chimney.position.set(0,1.1,0.18);chimney.material=dark;chimney.parent=root;
+      } else if(placement.ref==="farm"){
+        const silo=BABYLON.MeshBuilder.CreateCylinder("farm-silo",{height:0.8,diameter:0.36,tessellation:12},scene);silo.position.set(wide*0.3,0.56,0.18);silo.material=trim;silo.parent=root;
+      } else if(placement.ref==="market"){
+        for(let i=0;i<3;i++){const awning=box("market-awning",0.26,0.16,0.46,0.94,trim,(i-1)*0.3,-deep*0.5);awning.rotation.z=0.08;}
+      }
       if(underConstruction){
         const poleMat=mat(scene,"scaffold-"+placement.ref,"#d9c18e");
         [[-wide/2,-deep/2],[wide/2,-deep/2],[-wide/2,deep/2],[wide/2,deep/2]].forEach(([x,z])=>{
