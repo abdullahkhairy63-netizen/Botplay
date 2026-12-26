@@ -129,9 +129,10 @@
     }
     const tab=e.target.closest(".mw-feature-nav [data-feature-tab]");
     if(tab){if(active==="island3d"&&tab.dataset.featureTab!=="island3d")window.MWScene3D?.dispose();active=tab.dataset.featureTab;load();return}
+    const b=e.target.closest("[data-x]");
     const placement=e.target.closest("[data-select-placement]");
-    if(placement){selectedPlacementId=String(placement.dataset.selectPlacement);window.MWScene3D?.setSelectedPlacement(selectedPlacementId);render();return;}
-    const b=e.target.closest("[data-x]");if(!b)return;
+    if(placement&&!b){selectedPlacementId=String(placement.dataset.selectPlacement);window.MWScene3D?.setSelectedPlacement(selectedPlacementId);render();return;}
+    if(!b)return;
     b.disabled=true;
     try{
       const a=b.dataset.x, id=b.dataset.id;
