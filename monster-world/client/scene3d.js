@@ -204,18 +204,34 @@
       const parts=root.getChildMeshes();
       return {root,wings:parts.filter(m=>m.metadata?.wing),head:parts.find(m=>m.name==="dragon-head"),tail:parts.find(m=>m.name==="dragon-tail"),phase:index*1.65,reaction:0};
     });
+    let activeDragon=dragons[0]||null;
     scene.onPointerObservable.add(pointerInfo=>{
       if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK||!pointerInfo.pickInfo?.hit)return;
-      let node=pointerInfo.pickInfo.pickedMesh;
+      const picked=pointerInfo.pickInfo.pickedMesh;
+      let node=picked;
       while(node&&!node.metadata?.ownedMonster&&!node.metadata?.islandObject)node=node.parent;
       if(node?.metadata?.islandObject){applySelection(node.metadata.id);onPlacementSelect?.(node.metadata.id);window.MW?.toast?.(node.metadata.label);return;}
       const selected=node?.metadata?.ownedMonster;
       if(selected){
         const dragon=dragons.find(item=>item.root===node);
-        if(dragon)dragon.reaction=1;
+        if(dragon){activeDragon=dragon;dragon.reaction=1;dragon.moveTarget=null;}
         const selectedSpecies=window.MW?.getData?.()?.species?.[selected.species_id];
         const selectedName=selectedSpecies?(window.MW?.getLang?.()==="en"?selectedSpecies.en:selectedSpecies.ar):selected.species_id;
         window.MW?.toast?.(selectedName+" · Lv "+selected.level);
+        return;
+      }
+      if(picked===land&&pointerInfo.pickInfo.pickedPoint&&activeDragon){
+        const point=pointerInfo.pickInfo.pickedPoint;
+        const radius=Math.hypot(point.x,point.z);
+        if(radius>3.15){window.MW?.toast?.(window.MW?.getLang?.()==="en"?"Choose a spot closer to the island center":"اختار مكان أقرب لوسط الجزيرة");return;}
+        const blocked=Array.from(placementNodes.values()).some(item=>{
+          const p=item.position, footprint=item.metadata;
+          const size=Math.max(footprint?.kind==="building"?1.05:0.65,0.65);
+          return Math.hypot(point.x-p.x,point.z-p.z)<size+0.48;
+        });
+        if(blocked){window.MW?.toast?.(window.MW?.getLang?.()==="en"?"That spot is occupied":"المكان ده مشغول");return;}
+        activeDragon.moveTarget=new BABYLON.Vector3(point.x,activeDragon.root.position.y,point.z);
+        activeDragon.reaction=1;
       }
     });
     for(let i=0;i<10;i++){
@@ -229,13 +245,28 @@
       dragons.forEach(dragon=>{
         const {root,wings,head,tail,phase}=dragon;
         const idle=Math.sin(t*1.8+phase);
-        dragon.reaction=Math.max(0,dragon.reaction-engine.getDeltaTime()/1000*1.7);
+        const dt=Math.min(0.05,engine.getDeltaTime()/1000);
+        dragon.reaction=Math.max(0,dragon.reaction-dt*1.7);
         const response=dragon.reaction;
-        root.position.y=0.12+idle*0.09+response*0.16;
-        root.rotation.y=Math.sin(t*0.42+phase)*0.13+response*0.24;
-        if(head)head.rotation.x=-0.08-response*0.28+Math.sin(t*1.1+phase)*0.035;
-        if(tail)tail.rotation.y=Math.sin(t*1.7+phase)*0.12+response*0.34;
-        wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1+phase)*0.22-response*0.3;});
+        let moving=false;
+        if(dragon.moveTarget){
+          const dx=dragon.moveTarget.x-root.position.x,dz=dragon.moveTarget.z-root.position.z;
+          const distance=Math.hypot(dx,dz);
+          if(distance<0.12){dragon.moveTarget=null;}
+          else{
+            moving=true;
+            const step=Math.min(1,dt*1.65/Math.max(distance,0.001));
+            root.position.x+=dx*step;root.position.z+=dz*step;
+            dragon.facing=Math.atan2(dx,-dz);
+          }
+        }
+        const flight= moving?Math.sin(t*10+phase)*0.16+0.12:0;
+        root.position.y=0.12+idle*0.09+response*0.16+flight;
+        const idleFacing=Math.sin(t*0.42+phase)*0.13;
+        root.rotation.y=dragon.facing==null?idleFacing:dragon.facing+idleFacing*0.25;
+        if(head)head.rotation.x=-0.08-response*0.28+(moving?-0.08:0)+Math.sin(t*1.1+phase)*0.035;
+        if(tail)tail.rotation.y=Math.sin(t*1.7+phase)*0.12+response*0.34+(moving?Math.sin(t*5+phase)*0.16:0);
+        wings.forEach(w=>{w.rotation.x=Math.sin(t*(moving?8:3.1)+phase)*(moving?0.58:0.22)-response*0.3;});
       });
     });
     const render=()=>{if(!scene.isDisposed)scene.render();};
@@ -255,7 +286,7 @@
       const species=first?window.MW?.getData?.()?.species?.[first.species_id]:null;
       const ar=window.MW?.getLang?.()!=="en";
       const dragonName=species?(ar?species.ar:species.en):(ar?"تنين البداية":"Starter Dragon");
-      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-controls" aria-label="'+(ar?"أدوات الكاميرا":"Camera controls")+'"><button type="button" data-camera="zoom-in" aria-label="'+(ar?"تقريب":"Zoom in")+'">+</button><button type="button" data-camera="zoom-out" aria-label="'+(ar?"إبعاد":"Zoom out")+'">−</button><button type="button" data-camera="reset" aria-label="'+(ar?"إعادة زاوية الكاميرا":"Reset camera")+'">↺</button></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين أو بالأزرار · اضغط على تنين":"Drag to rotate · Pinch or use controls to zoom · Tap a dragon")+'</div>';
+      host.innerHTML='<div class="mw3d-loading">'+(ar?"جاري تجهيز الجزيرة…":"Loading island…")+'</div><canvas class="mw3d-canvas" aria-label="'+(ar?"جزيرة التنانين ثلاثية الأبعاد":"Dragon island 3D")+'"></canvas><div class="mw3d-info"></div><div class="mw3d-controls" aria-label="'+(ar?"أدوات الكاميرا":"Camera controls")+'"><button type="button" data-camera="zoom-in" aria-label="'+(ar?"تقريب":"Zoom in")+'">+</button><button type="button" data-camera="zoom-out" aria-label="'+(ar?"إبعاد":"Zoom out")+'">−</button><button type="button" data-camera="reset" aria-label="'+(ar?"إعادة زاوية الكاميرا":"Reset camera")+'">↺</button></div><div class="mw3d-hint">'+(ar?"اسحب لتدوير الجزيرة · قرّب بإصبعين أو بالأزرار · اضغط على تنين":"Drag to rotate · Pinch or use controls to zoom · Tap a dragon, then tap open ground to move it")+'</div>';
       const info=host.querySelector(".mw3d-info");
       info.textContent=first?dragonName+" · Lv "+first.level+(owned.length>1?(ar?" · +"+(owned.length-1)+" تنين":" · +"+(owned.length-1)+" dragons"):""):(ar?"تنين البداية · ابدأ بجمع التنانين":"Starter Dragon · Hatch your first dragon");
       info.style.cssText="position:absolute;top:10px;right:10px;z-index:2;padding:7px 11px;border-radius:12px;background:#142b3bcc;color:#fff;font-weight:700;font-size:13px";
