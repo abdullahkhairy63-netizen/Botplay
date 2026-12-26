@@ -128,7 +128,7 @@
       else if(id==="guardian_statue"){box("statue-base",0.75,0.22,0.75,0.12,dark);sphere("guardian-statue",0.72,0.72,trim);const wings=box("guardian-wings",1.05,0.16,0.3,0.78,baseMat);wings.rotation.z=0.2;}
       else sphere("decor-generic",0.7,0.35,baseMat);
     }
-    const selectionRing=BABYLON.MeshBuilder.CreateTorus("placement-selection",{diameter:1.45,thickness:0.075,tessellation:32},scene);
+    const selectionRing=BABYLON.MeshBuilder.CreateTorus("placement-selection",{diameter:Math.max(1.35,Math.max(placement.w||1,placement.h||1)*1.12),thickness:0.075,tessellation:32},scene);
     selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=0.055;
     selectionRing.material=mat(scene,"placement-selection-material","#ffe07a",0.35);
     selectionRing.isPickable=false;selectionRing.parent=root;selectionRing.setEnabled(false);
@@ -156,6 +156,13 @@
     const rockMat = mat(scene, "island-rock", "#6d7773");
     const platform = BABYLON.MeshBuilder.CreateCylinder("island-rock-base", {diameter:9.5, height:1.1, tessellation:64}, scene);
     platform.position.y = -0.18; platform.material = rockMat;
+    const undersideMat=mat(scene,"island-underside","#4f5d5c");
+    for(let i=0;i<7;i++){
+      const angle=i*Math.PI*2/7, radius=2.5+(i%2)*0.55;
+      const shard=BABYLON.MeshBuilder.CreateCylinder("floating-rock-shard",{height:1.35+(i%3)*0.28,diameterTop:0.05,diameterBottom:0.92,tessellation:6},scene);
+      shard.position.set(Math.cos(angle)*radius,-0.95-(i%2)*0.12,Math.sin(angle)*radius);
+      shard.rotation.z=Math.cos(angle)*0.16;shard.rotation.x=Math.sin(angle)*0.16;shard.material=undersideMat;
+    }
     const shore = BABYLON.MeshBuilder.CreateCylinder("sand-shore", {diameter:9.35, height:0.42, tessellation:64}, scene);
     shore.position.y = 0.48; shore.material = sandMat;
     const land = BABYLON.MeshBuilder.CreateCylinder("green-island", {diameter:8.95, height:0.36, tessellation:64}, scene);
