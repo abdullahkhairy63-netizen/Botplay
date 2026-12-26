@@ -199,7 +199,8 @@
       root.position.x=index===1?-2:index===2?2:0;
       root.position.z=index===0?0.45:0.9;
       if(index>0)root.scaling.setAll(0.72);
-      return {root,wings:root.getChildMeshes().filter(m=>m.metadata?.wing),phase:index*1.65};
+      const parts=root.getChildMeshes();
+      return {root,wings:parts.filter(m=>m.metadata?.wing),head:parts.find(m=>m.name==="dragon-head"),tail:parts.find(m=>m.name==="dragon-tail"),phase:index*1.65,reaction:0};
     });
     scene.onPointerObservable.add(pointerInfo=>{
       if(pointerInfo.type!==BABYLON.PointerEventTypes.POINTERPICK||!pointerInfo.pickInfo?.hit)return;
@@ -208,6 +209,8 @@
       if(node?.metadata?.islandObject){applySelection(node.metadata.id);onPlacementSelect?.(node.metadata.id);window.MW?.toast?.(node.metadata.label);return;}
       const selected=node?.metadata?.ownedMonster;
       if(selected){
+        const dragon=dragons.find(item=>item.root===node);
+        if(dragon)dragon.reaction=1;
         const selectedSpecies=window.MW?.getData?.()?.species?.[selected.species_id];
         const selectedName=selectedSpecies?(window.MW?.getLang?.()==="en"?selectedSpecies.en:selectedSpecies.ar):selected.species_id;
         window.MW?.toast?.(selectedName+" · Lv "+selected.level);
@@ -221,10 +224,16 @@
     let t=0;
     scene.onBeforeRenderObservable.add(()=>{
       t+=engine.getDeltaTime()/1000;
-      dragons.forEach(({root,wings,phase})=>{
-        root.position.y=0.12+Math.sin(t*1.8+phase)*0.09;
-        root.rotation.y=Math.sin(t*0.42+phase)*0.13;
-        wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1+phase)*0.22;});
+      dragons.forEach(dragon=>{
+        const {root,wings,head,tail,phase}=dragon;
+        const idle=Math.sin(t*1.8+phase);
+        dragon.reaction=Math.max(0,dragon.reaction-engine.getDeltaTime()/1000*1.7);
+        const response=dragon.reaction;
+        root.position.y=0.12+idle*0.09+response*0.16;
+        root.rotation.y=Math.sin(t*0.42+phase)*0.13+response*0.24;
+        if(head)head.rotation.x=-0.08-response*0.28+Math.sin(t*1.1+phase)*0.035;
+        if(tail)tail.rotation.y=Math.sin(t*1.7+phase)*0.12+response*0.34;
+        wings.forEach(w=>{w.rotation.x=Math.sin(t*3.1+phase)*0.22-response*0.3;});
       });
     });
     const render=()=>{if(!scene.isDisposed)scene.render();};
