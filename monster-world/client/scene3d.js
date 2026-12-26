@@ -124,7 +124,7 @@
       else if(id==="stone_path"){for(let i=0;i<3;i++)box("path-stone",0.28,0.08,0.28,0.08,trim,(i-1)*0.3,0);}
       else if(id==="wood_fence"){for(let i=0;i<3;i++)box("fence-post",0.1,0.55,0.1,0.28,dark,(i-1)*0.32,0);box("fence-rail",0.95,0.09,0.09,0.42,trim);}
       else if(id==="fountain"||id==="waterfall_pond"){const pool=BABYLON.MeshBuilder.CreateCylinder("decor-pool",{diameter:1.2,height:0.18,tessellation:24},scene);pool.position.y=0.12;pool.material=mat(scene,"pool-water","#55b9d0");pool.parent=root;if(id==="fountain"){const jet=BABYLON.MeshBuilder.CreateCylinder("fountain-jet",{height:0.65,diameterTop:0.05,diameterBottom:0.14,tessellation:10},scene);jet.position.y=0.48;jet.material=trim;jet.parent=root;}}
-      else if(id==="crystal_lamp"){const stem=BABYLON.MeshBuilder.CreateCylinder("lamp-stem",{height:0.65,diameter:0.1},scene);stem.position.y=0.36;stem.material=dark;stem.parent=root;sphere("lamp-crystal",0.38,0.82,mat(scene,"crystal","#8bd9f4",0.3));}
+      else if(id==="crystal_lamp"){const stem=BABYLON.MeshBuilder.CreateCylinder("lamp-stem",{height:0.65,diameter:0.1},scene);stem.position.y=0.36;stem.material=dark;stem.parent=root;const crystalMat=mat(scene,"crystal","#8bd9f4",0.3);crystalMat.emissiveColor=BABYLON.Color3.FromHexString("#398bb5");sphere("lamp-crystal",0.38,0.82,crystalMat);}
       else if(id==="guardian_statue"){box("statue-base",0.75,0.22,0.75,0.12,dark);sphere("guardian-statue",0.72,0.72,trim);const wings=box("guardian-wings",1.05,0.16,0.3,0.78,baseMat);wings.rotation.z=0.2;}
       else sphere("decor-generic",0.7,0.35,baseMat);
     }
@@ -171,6 +171,11 @@
     land.position.y = 0.78; land.material = grassMat;
     const water = BABYLON.MeshBuilder.CreateGround("water", {width:200,height:200}, scene);
     water.position.y = -0.78; water.material = waterMat;
+    // A few translucent shoreline rings add gentle water motion without a costly shader.
+    const rippleMat=mat(scene,"shore-ripple","#8ed9e8",0.25);rippleMat.alpha=0.28;rippleMat.emissiveColor=BABYLON.Color3.FromHexString("#28677a");
+    const waterRipples=Array.from({length:4},(_,i)=>{const ring=BABYLON.MeshBuilder.CreateTorus("water-ripple",{diameter:1.15,thickness:0.025,tessellation:24},scene);const a=i*Math.PI/2+0.35;ring.position.set(Math.cos(a)*(5.35+(i%2)*0.5),-0.7,Math.sin(a)*(5.35+(i%2)*0.5));ring.rotation.x=Math.PI/2;ring.material=rippleMat;ring.isPickable=false;return{mesh:ring,phase:i*1.7};});
+    const moteMat=mat(scene,"island-firefly","#f5df8b",0.25);moteMat.emissiveColor=BABYLON.Color3.FromHexString("#b68b36");
+    const ambientMotes=Array.from({length:5},(_,i)=>{const mote=BABYLON.MeshBuilder.CreateSphere("island-firefly",{diameter:0.075,segments:6},scene);const a=i*2.399;const radius=1.9+(i%3)*0.48;mote.position.set(Math.cos(a)*radius,1.5+(i%2)*0.35,Math.sin(a)*radius);mote.material=moteMat;mote.isPickable=false;return{mesh:mote,phase:i*1.25,baseY:mote.position.y};});
     const trunkMat = mat(scene, "palm-trunk", "#8b633e"), leafMat = mat(scene, "palm-leaves", "#397b50");
     const palm = (x,z,scale=1) => {
       const trunk = BABYLON.MeshBuilder.CreateCylinder("palm-trunk", {height:1.8*scale,diameterTop:0.12*scale,diameterBottom:0.22*scale,tessellation:8}, scene);
@@ -265,6 +270,9 @@
     let t=0;
     scene.onBeforeRenderObservable.add(()=>{
       t+=engine.getDeltaTime()/1000;
+      waterRipples.forEach(({mesh,phase})=>{const pulse=(Math.sin(t*1.15+phase)+1)/2;const scale=0.82+pulse*0.52;mesh.scaling.set(scale,scale,scale);mesh.visibility=0.35+pulse*0.35;});
+      ambientMotes.forEach(({mesh,phase,baseY})=>{mesh.position.y=baseY+Math.sin(t*1.35+phase)*0.22;const pulse=(Math.sin(t*2+phase)+1)/2;mesh.visibility=0.25+pulse*0.75;});
+      placementNodes.forEach(node=>{if(node.metadata.ref!=="crystal_lamp")return;const crystal=node.getChildMeshes().find(mesh=>mesh.name==="lamp-crystal");if(!crystal)return;const pulse=(Math.sin(t*2.2+node.position.x*1.7+node.position.z)+1)/2;const scale=0.94+pulse*0.13;crystal.scaling.set(scale,scale,scale);if(crystal.material)crystal.material.emissiveColor=BABYLON.Color3.Lerp(BABYLON.Color3.FromHexString("#286b8d"),BABYLON.Color3.FromHexString("#8bd9f4"),0.35+pulse*0.55);});
       dragons.forEach(dragon=>{
         const {root,wings,head,tail,phase}=dragon;
         const idle=Math.sin(t*1.8+phase);
