@@ -229,10 +229,10 @@
               return Math.hypot(dx,dz)>radius;
             });
           });
-          if(spot){activeDragon.moveTarget=spot;activeDragon.reaction=1;}
+          if(spot){activeDragon.moveTarget=spot;activeDragon.reaction=1;window.MW?.toast?.(node.metadata.label);}
           else window.MW?.toast?.(window.MW?.getLang?.()==="en"?"No clear space beside this object":"مفيش مساحة فاضية جنب العنصر ده");
-        }
-        window.MW?.toast?.(node.metadata.label);return;
+        }else window.MW?.toast?.(node.metadata.label);
+        return;
       }
       const selected=node?.metadata?.ownedMonster;
       if(selected){
