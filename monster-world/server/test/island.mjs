@@ -114,7 +114,7 @@ await test("market: requires construction, sells food packs atomically, respects
   assert.equal(await err(i.buyMarketFood(u, {food:"unknown",key:k()}, job.endsAt)), "invalid_food");
   await setRes(db,u,"food_fruit",98);
   assert.equal(await err(i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt)), "storage_full");
-  await setRes(db,u,"gold",1);
+  await setRes(db,u,"gold",1); await setRes(db,u,"food_grain",0);
   assert.equal(await err(i.buyMarketFood(u, {food:"grain",key:k()}, job.endsAt)), "insufficient_resources");
   assert.equal((await g.state(u,job.endsAt)).resources.food_grain,0);
 });
