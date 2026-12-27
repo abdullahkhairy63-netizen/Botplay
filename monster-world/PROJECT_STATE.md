@@ -51,3 +51,12 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 6. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
 
 - Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight. Editor action buttons take priority over row selection so move/rotate/remove controls remain clickable. Selection updates only the editor row classes and 3D highlight; it does not rebuild the Babylon scene.
+
+
+## Arena monthly seasons (feature branch)
+- Added UTC calendar-month Arena seasons. A standard Arena win adds 1 seasonal point; an Arena 3v3 win adds 2. Seasonal points are stored independently from permanent Arena medals.
+- Arena leaderboard now shows the current month key, days remaining, seasonal top 20, and the player's seasonal points/rank alongside the all-time medal leaderboard.
+- Added `arena_season_scores` schema table and index; standalone migration: `db/migrations/20261227_arena_seasons.sql`.
+- Season rollover is automatic by UTC month key; previous season rows remain archived and permanent medals are untouched.
+- Season-end prize distribution/claim flow is not yet implemented; no automatic rewards are issued at rollover.
+- No production database migration or deployment has been run.
