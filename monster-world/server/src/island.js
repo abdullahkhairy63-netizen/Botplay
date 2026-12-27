@@ -49,7 +49,7 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
         db.prepare("SELECT p.slot,p.crop_id,p.ready_at FROM farm_plots p WHERE p.user_id = ?").bind(userId).all(),
         db.prepare("SELECT id,kind,ref,x,y,w,h,rot FROM placements WHERE user_id = ?").bind(userId).all()]);
       const il = islandLevel(u.xp), lv = Object.fromEntries(b.results.map(r => [r.building, r.level]));
-      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results, mine: await mineInfo(userId, now) };
+      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results, mine: await mineInfo(userId, now), laboratory: { level:lv.laboratory||0, essenceCost:5, evoMatOutput:lv.laboratory?Math.min(5,1+Math.floor((lv.laboratory-1)/2)):0 } };
     },
 
     async upgrade(userId, { building, key }, now) {
@@ -109,6 +109,17 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
       return atomic(userId, key, { gold: info.pendingGold }, [
         db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT ?2,'gold'," + MINE_PENDING + ",'mine_collect',?3,?1 WHERE " + MINE_PENDING + " > 0").bind(now,userId,claimId),
         db.prepare("UPDATE resources SET amount = amount + COALESCE((SELECT delta FROM ledger WHERE user_id=?1 AND ref_id=?2 AND reason='mine_collect'),0) WHERE user_id=?1 AND type='gold'").bind(userId,claimId),
+      ], now);
+    },
+
+    async craftEvoMaterial(userId, { key }, now) {
+      const level = (await lvls(userId)).laboratory || 0;
+      if (!level) throw new GameError("building_required");
+      const cost = 5, output = Math.min(5, 1 + Math.floor((level - 1) / 2)), ref = uid();
+      return atomic(userId, key, { essenceSpent:cost, evoMatGained:output }, [
+        ...spend(userId, "essence", cost), ledger(userId, "essence", -cost, "lab_craft", ref, now),
+        db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?, 'evo_mat', ?) ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId, output),
+        ledger(userId, "evo_mat", output, "lab_craft", ref, now),
       ], now);
     },
 
