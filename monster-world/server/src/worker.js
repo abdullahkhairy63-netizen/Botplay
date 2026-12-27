@@ -35,7 +35,7 @@ const mem = new Map();
 function memLimit(bucket, max, t) { const w = Math.floor(t / 60), e = mem.get(bucket); if (!e || e[0] !== w) { mem.set(bucket, [w, 1]); if (mem.size > 5000) for (const [k, v] of mem) if (v[0] !== w) mem.delete(k); return true; } return ++e[1] <= max; }
 async function dbLimit(env, bucket, max, t) { const r = await env.DB.prepare("INSERT INTO rate_limit_counters (bucket,window_start,count) VALUES (?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET count = count + 1 RETURNING count").bind(bucket, Math.floor(t / 60) * 60).first(); return { ok: r.count <= max, first: r.count === max + 1 }; }
 const secEvent = (env, user, type, sev, data, t) => env.DB.prepare("INSERT INTO security_events (user_id,type,severity,data,created_at) VALUES (?,?,?,?,?)").bind(user, type, sev, JSON.stringify(data), t).run().catch(() => {});
-const SENSITIVE = new Set(["egg/buy", "egg/hatch", "decor/buy", "island/upgrade", "breed", "island/build", "mine/collect", "lab/craft", "market/buy"]), AUDIT = new Set([...SENSITIVE, "farm/harvest", "collect", "monster/evolve", "monster/ascend", "training/collect"]);
+const SENSITIVE = new Set(["egg/buy", "egg/hatch", "decor/buy", "island/upgrade", "breed", "island/build", "mine/collect", "lab/craft", "market/buy", "arena/shop/buy"]), AUDIT = new Set([...SENSITIVE, "farm/harvest", "collect", "monster/evolve", "monster/ascend", "training/collect"]);
 const STATUS = { full_team_required: 400, rate_limited: 429, builders_busy: 409, already_upgrading: 409, cell_occupied: 409, plot_busy: 409, already_played: 409, unauthorized: 401, not_found: 404, conflict: 409, monster_locked: 409, hatchery_full: 409, not_ready: 409, nothing_ready: 409 };
 
 export default {
@@ -61,7 +61,7 @@ export default {
         "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t), "training/jobs": async () => ({ jobs: (await env.DB.prepare("SELECT j.id,j.ends_at,j.xp,j.done,m.species_id FROM training_jobs j JOIN monsters m ON m.id=j.monster_id WHERE j.user_id=? ORDER BY j.ends_at DESC LIMIT 20").bind(uid).all()).results }),
         "egg/buy": () => g.buyEgg(uid, { ...body, key }, t), "egg/hatch": () => g.hatch(uid, { ...body, key }, t), "collect": () => g.collectIncome(uid, { key }, t), "feed": () => g.feed(uid, { ...body, key }, t),
         "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t),
-        "arena/leaderboard": () => g.arenaLeaderboard(uid),
+        "arena/leaderboard": () => g.arenaLeaderboard(uid), "arena/shop/buy": () => g.buyArenaReward(uid, { ...body, key }, t),
         "farm/plant": () => isl.plant(uid, { ...body, key }, t), "farm/harvest": () => isl.harvest(uid, { key }, t), "island/upgrade": () => isl.upgrade(uid, { ...body, key }, t),
         "decor/buy": () => isl.buyDecor(uid, { ...body, key }, t), "decor/place": () => isl.placeDecor(uid, { ...body, key }, t), "island/move": () => isl.move(uid, { ...body, key }, t),
         "decor/remove": () => isl.removeDecor(uid, { ...body, key }, t), "monster/play": () => isl.play(uid, { ...body, key }, t), "mine/collect": () => isl.collectMine(uid, { key }, t), "lab/craft": () => isl.craftEvoMaterial(uid, { key }, t), "market/buy": () => isl.buyMarketFood(uid, { ...body, key }, t),
