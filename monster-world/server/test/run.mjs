@@ -134,7 +134,16 @@ await test("arena: requires Arena building, costs gold not wild energy, and pays
   assert.equal(nextSeason.me.seasonPoints,0);
   assert.equal(nextSeason.me.medals,1);
   assert.equal(nextSeason.seasonTop.length,0);
-  assert.equal(await gold(db,userId),5000-50+result.rewards.gold);
+  assert.deepEqual(nextSeason.previousReward.prize,{gold:3000,medals:10});
+  const beforePrize=await gold(db,userId),claimKey=k();
+  const prize=await g.claimArenaSeasonReward(userId,{key:claimKey},Date.UTC(2027,1,1)/1000+60);
+  assert.deepEqual(prize,{seasonKey:"2027-01",rank:1,gold:3000,medals:10});
+  assert.equal(await gold(db,userId),beforePrize+3000);
+  assert.equal((await g.state(userId,T0+2)).resources.arena_medal,11);
+  assert.equal((await g.claimArenaSeasonReward(userId,{key:claimKey},Date.UTC(2027,1,1)/1000+61)).replayed,true);
+  assert.equal(await err(g.claimArenaSeasonReward(userId,{key:k()},Date.UTC(2027,1,1)/1000+62)),"season_reward_claimed");
+  assert.equal((await g.arenaLeaderboard(userId,Date.UTC(2027,1,1)/1000+63)).previousReward.claimed,true);
+  assert.equal(await gold(db,userId),beforePrize+3000);
 });
 
 
