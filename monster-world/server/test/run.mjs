@@ -110,5 +110,25 @@ await test("engine determinism: same seed + same choices = identical battle", ()
   const a = mk(), b = mk(); while (!a.over) { step(a, "attack"); step(b, "attack"); } assert.deepEqual(a, b);
 });
 
+await test("arena: requires Arena building, costs gold not wild energy, and pays arena medal rewards", async () => {
+  const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 91, name: "Arena", element: "Nature" }, T0);
+  await g.hatch(userId, { eggId: (await g.state(userId,T0)).eggs[0].id, key:k() }, T0);
+  const m=(await g.state(userId,T0)).monsters[0];
+  assert.equal(await err(g.startBattle(userId,{team:[m.id],mode:"arena",key:k()},T0)),"building_required");
+  await db.prepare("UPDATE users SET xp=450 WHERE id=?").bind(userId).run(); await db.prepare("UPDATE resources SET amount=5000 WHERE user_id=? AND type='gold'").bind(userId).run();
+  const job=await g.build(userId,{building:"arena",x:5,y:5,key:k()},T0); await g.view(userId,job.endsAt);
+  const before=(await g.state(userId,job.endsAt)).wildEnergy;
+  const b=await g.startBattle(userId,{team:[m.id],mode:"arena",key:k()},job.endsAt);
+  assert.equal((await g.state(userId,job.endsAt)).wildEnergy,before);
+  assert.equal(await gold(db,userId),5000-900-50);
+  const row=await db.prepare("SELECT state FROM battles WHERE id=?").bind(b.battleId).first(); const state=JSON.parse(row.state);
+  state.player[0].spd=999; state.enemy[0].hp=1; state.enemy[0].maxhp=1;
+  await db.prepare("UPDATE battles SET state=? WHERE id=?").bind(JSON.stringify(state),b.battleId).run();
+  const result=await g.battleAct(userId,{battleId:b.battleId,action:"attack",key:k()},job.endsAt+1);
+  assert.equal(result.winner,"player"); assert.equal(result.rewards.arena_medal,1);
+  assert.equal((await g.state(userId,job.endsAt+1)).resources.arena_medal,1);
+  assert.equal(await gold(db,userId),5000-900-50+result.rewards.gold);
+});
+
 for (const r of rows) console.log(r[0], "-", r[1], r[2] ? "\n   " + r[2] : "");
 const bad = rows.filter(r => r[0] === "FAIL").length; console.log(`\n${rows.length - bad}/${rows.length} passed`); process.exit(bad ? 1 : 0);
