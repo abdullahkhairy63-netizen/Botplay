@@ -61,6 +61,7 @@ export default {
         "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t), "training/jobs": async () => ({ jobs: (await env.DB.prepare("SELECT j.id,j.ends_at,j.xp,j.done,m.species_id FROM training_jobs j JOIN monsters m ON m.id=j.monster_id WHERE j.user_id=? ORDER BY j.ends_at DESC LIMIT 20").bind(uid).all()).results }),
         "egg/buy": () => g.buyEgg(uid, { ...body, key }, t), "egg/hatch": () => g.hatch(uid, { ...body, key }, t), "collect": () => g.collectIncome(uid, { key }, t), "feed": () => g.feed(uid, { ...body, key }, t),
         "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t),
+        "arena/leaderboard": () => g.arenaLeaderboard(uid),
         "farm/plant": () => isl.plant(uid, { ...body, key }, t), "farm/harvest": () => isl.harvest(uid, { key }, t), "island/upgrade": () => isl.upgrade(uid, { ...body, key }, t),
         "decor/buy": () => isl.buyDecor(uid, { ...body, key }, t), "decor/place": () => isl.placeDecor(uid, { ...body, key }, t), "island/move": () => isl.move(uid, { ...body, key }, t),
         "decor/remove": () => isl.removeDecor(uid, { ...body, key }, t), "monster/play": () => isl.play(uid, { ...body, key }, t), "mine/collect": () => isl.collectMine(uid, { key }, t), "lab/craft": () => isl.craftEvoMaterial(uid, { key }, t), "market/buy": () => isl.buyMarketFood(uid, { ...body, key }, t),
