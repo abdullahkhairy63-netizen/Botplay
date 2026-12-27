@@ -60,3 +60,14 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 - Season rollover is automatic by UTC month key; previous season rows remain archived and permanent medals are untouched.
 - Added previous-season prize eligibility and one-time claim flow: 1st place gets 3,000 gold + 10 medals; 2nd gets 1,500 gold + 6 medals; 3rd gets 750 gold + 3 medals. Ranking ties are resolved deterministically by account creation time then user ID. Claims are protected by a unique season/user key and idempotency.
 - No production database migration or deployment has been run.
+
+
+## Daily/weekly missions and lifetime achievements (feature branch)
+- Added server-authoritative daily and weekly missions with UTC reset boundaries, plus permanent lifetime achievements.
+- Daily tasks: hatch 1 egg, feed 3 times, win 1 battle. Weekly tasks: hatch 5 eggs, feed 15 times, win 5 battles, win 3 Arena battles.
+- Lifetime achievements: first hatch, 10 hatches, 50 feeds, 10 battle wins, and 10 Arena wins.
+- Progress increments inside the same atomic/idempotent game-action batch as the hatch, feed, or battle victory; failed actions do not count.
+- Rewards are claimed once and ledgered: daily/weekly gold, plus gems and Arena medals for milestone achievements. Claim uniqueness is enforced by the database.
+- Added a missions panel on the Island screen with progress bars and claim buttons; Arabic/English labels supported.
+- Added `player_objectives` and `objective_claims` tables and migration `db/migrations/20261227_objectives.sql`.
+- No production D1 migration or deployment has been run.
