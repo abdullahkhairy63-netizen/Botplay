@@ -126,7 +126,7 @@ await test("arena: requires Arena building, costs gold not wild energy, and pays
   await db.prepare("UPDATE battles SET state=? WHERE id=?").bind(JSON.stringify(state),b.battleId).run();
   const result=await g.battleAct(userId,{battleId:b.battleId,action:"attack",key:k()},T0+1);
   assert.equal(result.winner,"player"); assert.equal(result.rewards.arena_medal,1);
-  assert.equal((await g.state(userId,job.endsAt+1)).resources.arena_medal,1);
+  assert.equal((await g.state(userId,T0+1)).resources.arena_medal,1);
   assert.equal(await gold(db,userId),5000-50+result.rewards.gold);
 });
 
