@@ -143,6 +143,15 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return atomic(userId, key, { battleId: bid, ...view(state) }, st, now);
     },
 
+    async arenaLeaderboard(userId) {
+      const [top, mine] = await Promise.all([
+        db.prepare("SELECT u.display_name AS name, r.amount AS medals FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>0 AND u.status='active' ORDER BY r.amount DESC, u.created_at ASC LIMIT 20").all(),
+        db.prepare("SELECT COALESCE((SELECT amount FROM resources WHERE user_id=? AND type='arena_medal'),0) AS medals").bind(userId).first(),
+      ]);
+      const ahead = await db.prepare("SELECT COUNT(*) AS n FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>? AND u.status='active'").bind(mine.medals).first();
+      return { top: top.results, me: { medals: mine.medals, rank: ahead.n + 1 } };
+    },
+
     async battleAct(userId, { battleId, action = "attack", key }, now) {
       const b = await db.prepare("SELECT * FROM battles WHERE id = ? AND attacker_id = ?").bind(battleId, userId).first();
       if (!b) throw new GameError("not_found"); if (b.status !== "active") throw new GameError("battle_over"); if (b.expires_at < now) throw new GameError("battle_expired");
