@@ -1,4 +1,4 @@
-# MONSTER WORLD — PROJECT_STATE.md (updated 2026-12-26)
+# MONSTER WORLD — PROJECT_STATE.md (updated 2026-12-27)
 
 ## Current milestone
 M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build screens; first procedural Babylon.js 3D island prototype added on feature/monster-world-3d-island. M3 progression: backend plus client screens for monster evolution/ascension, breeding, and training. M4–M6 remain incomplete.
@@ -16,6 +16,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Improved the procedural dragon silhouette with triangulated wing membranes, wing ribs, back spikes, claw details, and a shaped tail tip; key buildings now have distinct landmark details (domes, towers, mine vent, farm silo, market awnings). These remain lightweight procedural meshes, not imported production assets. The island underside now has tapered floating-rock shards, and selection rings scale with placement footprint.
 - Added lightweight ambient motion to the 3D island: four low-cost shoreline ripple rings, five floating light motes, and a soft pulse on placed crystal lamps. Effects use a small fixed mesh count and no custom shader.
 - Implemented the first functional building economy loop for the Mine: once its construction completes it generates 10 gold/hour at level 1 (+5/hour per level), caps storage at 8 hours, and exposes a collect action on the Buildings screen. Server-side payout derives from the construction completion and last-claim ledger timestamps; it is idempotent and protected against parallel double claims. Added concurrent-claim and cap tests.
+- Implemented an authenticated Arena leaderboard endpoint and Battle-tab panel: top 20 active players sorted by Arena Medals, plus the current player's medal count and rank. Public leaderboard output exposes display names only, not Telegram identifiers. Added ranking tests including players with zero medals.
 - Implemented the first Arena challenge loop on top of the server-authoritative battle engine: requires a completed Arena building, costs 50 gold per entry, does not consume wild energy, scales opponents two levels above the team average, and grants bonus gold/XP plus an Arena Medal on victory. Added Arabic/English Arena entry on the Battle tab and server tests for building gate, entry cost, energy isolation, and rewards.
 - Implemented a functional Market food shop: after construction, players can buy fixed five-unit packs of six food types using gold. Purchases require the Market, are atomic and ledgered, validate the food type, and respect the Warehouse storage cap. Added tests for construction gating, purchase cost, invalid types, storage limits, and insufficient gold.
 - Added a functional Laboratory crafting loop: after construction, spend 5 essence to create evolution materials. Output scales with laboratory level (1 at levels 1–2, +1 every two levels, capped at 5). The server performs an atomic resource spend/credit and audits the action; the Buildings screen shows cost, output, and available essence. Added parallel-spend protection tests.
@@ -37,14 +38,14 @@ Still needed: breeding odds preview, detailed monster profiles, animation and au
 
 ## Backend coverage
 Implemented and locally tested: Telegram initData validation, signed sessions, DB-backed sensitive-action rate limits, audit/security events, egg/hatch economy, habitat income, feeding/play/personality, farming, construction, placement rules, breeding/genetics/hybrids, evolution, ascension, training, battle slice.
-Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; arena/market gameplay; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
+Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; Arena seasons and rewards shop; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
 
 ## Next steps
 1. Test ground/object tap-to-move, camera zoom buttons, pinch/orbit gestures, dragon tap reaction, and 3D selection/highlight bridge in Telegram Android WebView.
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
 4. Test the island editor in Telegram Android WebView; then consider direct touch-drag controls only if they remain reliable on low-end devices.
-5. Implement arena and market gameplay, then add regions/expeditions.
+5. Add Arena seasons/reward shop and 3v3 combat; then add regions/expeditions.
 6. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
 
 - Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight. Editor action buttons take priority over row selection so move/rotate/remove controls remain clickable. Selection updates only the editor row classes and 3D highlight; it does not rebuild the Babylon scene.
