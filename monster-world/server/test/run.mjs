@@ -130,5 +130,20 @@ await test("arena: requires Arena building, costs gold not wild energy, and pays
   assert.equal(await gold(db,userId),5000-50+result.rewards.gold);
 });
 
+
+await test("arena leaderboard ranks players by medals and returns the current player's rank", async () => {
+  const { db, g } = await fresh();
+  const a = (await g.createUser({ telegramId: 201, name: "Bronze" }, T0)).userId;
+  const b = (await g.createUser({ telegramId: 202, name: "Champion" }, T0)).userId;
+  const c = (await g.createUser({ telegramId: 203, name: "Silver" }, T0)).userId;
+  for (const [u, medals] of [[a,2],[b,7],[c,4]]) await db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,'arena_medal',?)").bind(u,medals).run();
+  const board = await g.arenaLeaderboard(a);
+  assert.deepEqual(board.top.map(x => x.name), ["Champion","Silver","Bronze"]);
+  assert.deepEqual(board.top.map(x => x.medals), [7,4,2]);
+  assert.deepEqual(board.me, { medals: 2, rank: 3 });
+  const empty = await g.arenaLeaderboard((await g.createUser({ telegramId: 204, name: "New" }, T0)).userId);
+  assert.deepEqual(empty.me, { medals: 0, rank: 4 });
+});
+
 for (const r of rows) console.log(r[0], "-", r[1], r[2] ? "\n   " + r[2] : "");
 const bad = rows.filter(r => r[0] === "FAIL").length; console.log(`\n${rows.length - bad}/${rows.length} passed`); process.exit(bad ? 1 : 0);
