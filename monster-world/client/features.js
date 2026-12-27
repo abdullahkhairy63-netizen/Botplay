@@ -97,11 +97,8 @@
     const marketData=island.market||{level:0,packSize:5,offers:{}};
     const foodLabels={fruit:["فاكهة","Fruit"],grain:["حبوب","Grain"],root:["جذور","Root"],spicy:["حار","Spicy"],fungus:["فطر","Fungus"],rare:["نادر","Rare"]};
     const marketPanel='<section class="card"><div class="row"><b>🛒 '+tr("سوق الجزيرة","Island Market")+'</b><span class="small">'+(marketData.level?tr("المستوى ","Lv ")+marketData.level:tr("غير مبني","Not built"))+'</span></div>'+(marketData.level?'<p class="small">'+tr("اشترِ حزم طعام جاهزة لوحوشك. كل حزمة تحتوي 5 وحدات وتُخصم من سعة المخزن.","Buy ready-to-use food packs for your monsters. Each pack contains 5 units and uses warehouse capacity.")+'</p>'+Object.entries(marketData.offers).map(([food,price])=>{const current=Number(state().resources?.["food_"+food]||0);return '<div class="row"><span>'+tr(foodLabels[food][0],foodLabels[food][1])+' · '+current+' / '+island.storageCap+'</span>'+btn("market-buy",tr("شراء 5","Buy 5"),'data-food="'+food+'" '+(current+marketData.packSize>island.storageCap?'disabled':''))+'<b>'+price+' 🪙</b></div>'}).join(""):'<p class="small">'+tr("ابنِ السوق لشراء حزم الطعام مباشرة.","Build the market to buy food packs directly.")+'</p>')+'</section>';
-    const market=island.market||{level:0,packSize:5,offers:{}};
-    const foodLabels={fruit:["فاكهة","Fruit"],grain:["حبوب","Grain"],root:["جذور","Root"],spicy:["حار","Spicy"],fungus:["فطر","Fungus"],rare:["نادر","Rare"]};
-    const marketPanel='<section class="card"><div class="row"><b>🛒 '+tr("سوق الجزيرة","Island Market")+'</b><span class="small">'+(market.level?tr("المستوى ","Lv ")+market.level:tr("غير مبني","Not built"))+'</span></div>'+(market.level?'<p class="small">'+tr("اشترِ حزم طعام جاهزة لوحوشك. كل حزمة تحتوي 5 وحدات وتُخصم من سعة المخزن.","Buy ready-to-use food packs for your monsters. Each pack contains 5 units and uses warehouse capacity.")+'</p>'+Object.entries(market.offers).map(([food,price])=>{const current=Number(state().resources?.["food_"+food]||0);return '<div class="row"><span>'+tr(foodLabels[food][0],foodLabels[food][1])+' · '+current+' / '+island.storageCap+'</span>'+btn("market-buy",tr("شراء 5","Buy 5"),'data-food="'+food+'" '+(current+market.packSize>island.storageCap?'disabled':''))+'<b>'+price+' 🪙</b></div>'}).join(""):'<p class="small">'+tr("ابنِ السوق لشراء حزم الطعام مباشرة.","Build the market to buy food packs directly.")+'</p>')+'</section>';
     return '<section class="card"><b>Island level '+island.islandLevel+'</b><p class="small">Builders: '+activeJobs.length+'/2</p>'+
-      activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+minePanel+labPanel+marketPanel+marketPanel+
+      activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+minePanel+labPanel+marketPanel+
       '<section class="card"><b>Your buildings</b>'+Object.entries(built).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · Lv '+v+'</span>'+btn("upgrade","Upgrade",'data-building="'+k+'"')+'</div>').join("")+'</section>'+
       '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>'+decorations()+islandEditor();
   }
@@ -162,7 +159,7 @@
       if(a==="mine-collect")await window.MW.act("mine/collect",{});
       if(a==="lab-craft")await window.MW.act("lab/craft",{});
       if(a==="market-buy")await window.MW.act("market/buy",{food:b.dataset.food});
-      if(a==="market-buy")await window.MW.act("market/buy",{food:b.dataset.food});
+
       if(a==="build"){
         const used=new Set();(island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
         let spot=null;for(let y=0;y<island.grid-1&&!spot;y++)for(let x=0;x<island.grid-1&&!spot;x++)if([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([a,b])=>!used.has(a+","+b)))spot={x,y};
