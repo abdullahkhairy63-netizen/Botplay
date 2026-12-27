@@ -56,7 +56,19 @@ function head(){const r=S.resources;$("#g").textContent="🪙 "+r.gold;$("#m").t
 async function refresh(){S=await api("state");off=S.now-Math.floor(Date.now()/1000);head();render()}
 function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lang").textContent=lang==="ar"?"EN":"ع";
 document.querySelectorAll("nav button").forEach(b=>{b.textContent=t(b.dataset.t);b.classList.toggle("on",b.dataset.t===tab)});
-$("#v").innerHTML=tab==="island"?island():tab==="hatch"?hatch():battle()}
+$("#v").innerHTML=tab==="island"?island():tab==="hatch"?hatch():battle();
+if(tab==="battle")loadArenaRanking()}
+function htmlSafe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function arenaRankingMarkup(){return '<section class="card" id="arena-ranking"><div class="row"><b>🏆 '+(lang==="ar"?"ترتيب الساحة":"Arena leaderboard")+'</b><span class="small">'+(lang==="ar"?"تحميل...":"Loading...")+'</span></div></section>'}
+async function loadArenaRanking(){
+ const host=$("#arena-ranking");if(!host)return;
+ try{
+  const data=await api("arena/leaderboard");if(tab!=="battle"||!$("#arena-ranking"))return;
+  const rows=(data.top||[]).map((p,i)=>'<div class="row"><span>'+(i+1)+'. '+htmlSafe(p.name)+'</span><b>'+p.medals+' 🏅</b></div>').join("");
+  const mine=data.me||{rank:"—",medals:0};
+  host.innerHTML='<div class="row"><b>🏆 '+(lang==="ar"?"ترتيب الساحة":"Arena leaderboard")+'</b><span class="small">'+(lang==="ar"?"أفضل 20 لاعبًا":"Top 20 players")+'</span></div><div class="row"><b>'+(lang==="ar"?"ترتيبك":"Your rank")+' #'+mine.rank+'</b><b>'+mine.medals+' 🏅</b></div><hr style="border:0;border-top:1px solid #8a5a2b55;margin:8px 0">'+(rows||'<p class="small">'+(lang==="ar"?"لا توجد ميداليات بعد. ابدأ تحدي الساحة!":"No medals yet. Start an Arena challenge!")+'</p>');
+ }catch(e){if(host)host.innerHTML='<b>'+(lang==="ar"?"تعذر تحميل الترتيب":"Could not load leaderboard")+'</b>'}
+}
 function island(){const m=S.monsters;if(!m.length)return`<div class="card">${t("empty")}</div>`;
 return`<button class="big" data-a="collect" ${S.pending?"":"disabled"}>🪙 ${t("collect")} (+${S.pending})</button><div class="grid">`+m.map(x=>`<div class="card mon">${art(x.species_id)}<b>${nm(x.species_id)}</b> ${tag(x.species_id)}<div class="small">Lv ${x.level} · XP ${x.xp}</div><div class="bar"><i style="width:${x.satiety}%"></i></div><button class="s" data-a="feed" data-id="${x.id}">🍎 ${t("feed")}</button></div>`).join("")+"</div>"}
 function hatch(){const now=sec();let h=S.eggs.map(e=>{const left=e.ready_at-now;return`<div class="card row"><span>🥚 ${e.egg_type}</span>${left<=0?`<button data-a="hatch" data-id="${e.id}">${t("hatch_b")}</button>`:`<b data-ready="${e.ready_at}">${fmt(left)}</b>`}</div>`}).join("");
@@ -65,9 +77,9 @@ const fmt=s=>s>=3600?Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m":Math.floo
 function battle(){if(B&&!B.over){const p=B.player[B.active.player],e=B.enemy[B.active.enemy];
 return`<div class="card"><div class="row"><b>${e.name} Lv${e.level}</b><span>${e.el}</span></div><div class="bar e"><i style="width:${e.hp/e.maxhp*100}%"></i></div>
 <div class="row"><b>${p.name} Lv${p.level}</b><span>${p.hp}/${p.maxhp}</span></div><div class="bar"><i style="width:${p.hp/p.maxhp*100}%"></i></div></div>
-<div class="card row"><button data-a="move" data-m="attack">⚔️ ${t("attack")}</button>${p.abilities.map(a=>`<button data-a="move" data-m="${a}">✨ ${D.abilities[a]}</button>`).join("")}<button class="s" data-a="move" data-m="surrender">🏳️ ${t("surrender")}</button></div><div class="card log">${logTxt()}</div>`}
+<div class="card row"><button data-a="move" data-m="attack">⚔️ ${t("attack")}</button>${p.abilities.map(a=>`<button data-a="move" data-m="${a}">✨ ${D.abilities[a]}</button>`).join("")}<button class="s" data-a="move" data-m="surrender">🏳️ ${t("surrender")}</button></div><div class="card log">${logTxt()}</div>`+arenaRankingMarkup()}
 const res=B?`<div class="card"><h3>${B.winner==="player"?t("win"):t("lose")}</h3>${B.rewards?.gold?`🪙 +${B.rewards.gold} · XP +${B.rewards.xp}`:""}</div>`:"";
-return res+`<button class="big" data-a="start">${t("start")}</button><button class="big" data-a="start-arena">🏟️ ${t("arena")}</button>`}
+return res+`<button class="big" data-a="start">${t("start")}</button><button class="big" data-a="start-arena">🏟️ ${t("arena")}</button>`+arenaRankingMarkup()}
 let lastLog=[];const logTxt=()=>lastLog.map(l=>l.burn?"🔥":`${l.who==="p"?"▶":"◀"} ${l.move}${l.dmg?` −${l.dmg}${l.em>1?" ⬆":l.em<1?" ⬇":""}${l.crit?" 💥":""}`:l.heal?" ♥":""}`).join("<br>");
 document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}
 const b=ev.target.closest("[data-a]");if(!b)return;b.disabled=true;try{const a=b.dataset.a;
