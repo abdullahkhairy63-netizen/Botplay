@@ -16,6 +16,14 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
   const spend = (u, type, n) => [db.prepare("INSERT OR IGNORE INTO resources (user_id,type,amount) VALUES (?,?,0)").bind(u, type), db.prepare("UPDATE resources SET amount = amount - ? WHERE user_id = ? AND type = ?").bind(n, u, type)]  // row guaranteed to exist, so the CHECK(amount >= 0) always fires on overspend (a missing row used to make the UPDATE a silent no-op);
   const lvls = async u => Object.fromEntries((await db.prepare("SELECT building, level FROM buildings WHERE user_id = ?").bind(u).all()).results.map(r => [r.building, r.level]));
   const ilevel = async u => islandLevel((await db.prepare("SELECT xp FROM users WHERE id = ?").bind(u).first()).xp);
+  const mineInfo = async (userId, now) => {
+    const row = await db.prepare("SELECT b.level, COALESCE((SELECT MAX(ends_at) FROM construction_jobs WHERE user_id=? AND building='mine' AND to_level=1 AND done=1),0) built_at, COALESCE((SELECT MAX(created_at) FROM ledger WHERE user_id=? AND reason='mine_collect'),0) last_claim FROM buildings b WHERE b.user_id=? AND b.building='mine'").bind(userId,userId,userId).first();
+    if (!row) return { level:0, ratePerHour:0, pendingGold:0, capHours:8 };
+    const ratePerHour = 10 + 5 * (row.level - 1);
+    const elapsed = Math.max(0, Math.min(8 * 3600, now - Math.max(row.built_at,row.last_claim)));
+    return { level:row.level, ratePerHour, pendingGold:Math.floor(elapsed * ratePerHour / 3600), capHours:8 };
+  };
+  const MINE_PENDING = "CAST(MIN(MAX(0, ?1 - MAX(COALESCE((SELECT MAX(created_at) FROM ledger WHERE user_id=?2 AND reason='mine_collect'),0), COALESCE((SELECT MAX(ends_at) FROM construction_jobs WHERE user_id=?2 AND building='mine' AND to_level=1 AND done=1),0))),28800) * (10 + 5 * (COALESCE((SELECT level FROM buildings WHERE user_id=?2 AND building='mine'),1)-1)) / 3600 AS INTEGER)";
 
   const api = {
     // Applies finished constructions exactly once (guards inside the batch make a double settle a no-op).
@@ -41,7 +49,7 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
         db.prepare("SELECT p.slot,p.crop_id,p.ready_at FROM farm_plots p WHERE p.user_id = ?").bind(userId).all(),
         db.prepare("SELECT id,kind,ref,x,y,w,h,rot FROM placements WHERE user_id = ?").bind(userId).all()]);
       const il = islandLevel(u.xp), lv = Object.fromEntries(b.results.map(r => [r.building, r.level]));
-      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results };
+      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results, mine: await mineInfo(userId, now) };
     },
 
     async upgrade(userId, { building, key }, now) {
@@ -90,6 +98,18 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
           db.prepare(`UPDATE resources SET amount = MIN(?5, amount + ${SUM}) WHERE user_id = ?2 AND type = ?4`).bind(now, userId, d.t, type, cap)); }
       st.push(db.prepare("DELETE FROM farm_plots WHERE user_id = ? AND ready_at <= ?").bind(userId, now));
       return atomic(userId, key, { harvested: Object.fromEntries(due.map(d => [d.t, d.n])) }, st, now);
+    },
+
+    async collectMine(userId, { key }, now) {
+      await this.settle(userId, now);
+      const info = await mineInfo(userId, now);
+      if (!info.level) throw new GameError("building_required");
+      if (!info.pendingGold) throw new GameError("nothing_ready");
+      const claimId = uid();
+      return atomic(userId, key, { gold: info.pendingGold }, [
+        db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT ?2,'gold'," + MINE_PENDING + ",'mine_collect',?3,?1 WHERE " + MINE_PENDING + " > 0").bind(now,userId,claimId),
+        db.prepare("UPDATE resources SET amount = amount + COALESCE((SELECT delta FROM ledger WHERE user_id=?1 AND ref_id=?2 AND reason='mine_collect'),0) WHERE user_id=?1 AND type='gold'").bind(userId,claimId),
+      ], now);
     },
 
     async buyDecor(userId, { item, key }, now) {
