@@ -3,6 +3,8 @@ import { GameError, atomicWith } from "./service.js";
 import { happinessNow } from "./engine.js";
 
 const uid = () => crypto.randomUUID();
+const MARKET_OFFERS = { fruit:50, grain:75, root:120, spicy:160, fungus:220, rare:300 };
+const MARKET_PACK_SIZE = 5;
 export const islandLevel = xp => 1 + Math.floor(Math.sqrt(xp / 50));
 export const plotCount = lvl => Math.min(36, 6 + 3 * (lvl - 1));
 export const storageCap = lvl => Math.floor(100 * Math.pow(1.3, lvl - 1));
@@ -49,7 +51,7 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
         db.prepare("SELECT p.slot,p.crop_id,p.ready_at FROM farm_plots p WHERE p.user_id = ?").bind(userId).all(),
         db.prepare("SELECT id,kind,ref,x,y,w,h,rot FROM placements WHERE user_id = ?").bind(userId).all()]);
       const il = islandLevel(u.xp), lv = Object.fromEntries(b.results.map(r => [r.building, r.level]));
-      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results, mine: await mineInfo(userId, now), laboratory: { level:lv.laboratory||0, essenceCost:5, evoMatOutput:lv.laboratory?Math.min(5,1+Math.floor((lv.laboratory-1)/2)):0 } };
+      return { islandLevel: il, islandXp: u.xp, grid: gridSize(il), buildings: lv, constructions: j.results, plots: p.results, plotCount: plotCount(lv.farm ?? 1), storageCap: storageCap(lv.warehouse ?? 1), placements: pl.results, mine: await mineInfo(userId, now), laboratory: { level:lv.laboratory||0, essenceCost:5, evoMatOutput:lv.laboratory?Math.min(5,1+Math.floor((lv.laboratory-1)/2)):0 }, market: { level:lv.market||0, packSize:MARKET_PACK_SIZE, offers:MARKET_OFFERS } };
     },
 
     async upgrade(userId, { building, key }, now) {
@@ -112,6 +114,20 @@ export function createIsland(db, { decorations = [], unlocks = {} }) {
       ], now);
     },
 
+    async buyMarketFood(userId, { food, key }, now) {
+      const levels = await lvls(userId), level = levels.market || 0;
+      if (!level) throw new GameError("building_required");
+      if (!Object.hasOwn(MARKET_OFFERS, food)) throw new GameError("invalid_food");
+      const amount = MARKET_PACK_SIZE, price = MARKET_OFFERS[food], cap = storageCap(levels.warehouse || 1);
+      const current = await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type=?").bind(userId, "food_" + food).first();
+      if ((current?.amount || 0) + amount > cap) throw new GameError("storage_full");
+      const ref = uid();
+      return atomic(userId, key, { food, amount, goldSpent:price }, [
+        ...spend(userId, "gold", price), ledger(userId, "gold", -price, "market_buy", ref, now),
+        db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId, "food_" + food, amount),
+        ledger(userId, "food_" + food, amount, "market_buy", ref, now),
+      ], now);
+    },
     async craftEvoMaterial(userId, { key }, now) {
       const level = (await lvls(userId)).laboratory || 0;
       if (!level) throw new GameError("building_required");
