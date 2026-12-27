@@ -177,5 +177,24 @@ await test("arena leaderboard ranks players by medals and returns the current pl
   assert.deepEqual(empty.me, { medals: 0, rank: 4 });
 });
 
+
+await test("arena medal shop atomically exchanges medals and rejects invalid or unaffordable purchases", async () => {
+  const { db, g } = await fresh();
+  const { userId } = await g.createUser({ telegramId: 401, name: "Shopper" }, T0);
+  await db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,'arena_medal',10)").bind(userId).run();
+  const beforeGold = await gold(db,userId);
+  const bought = await g.buyArenaReward(userId,{reward:"gold",key:k()},T0);
+  assert.deepEqual(bought,{reward:"gold",amount:500,medalsSpent:3});
+  assert.equal(await gold(db,userId),beforeGold+500);
+  assert.equal((await g.state(userId,T0)).resources.arena_medal,7);
+  const essence = await g.buyArenaReward(userId,{reward:"essence",key:k()},T0+1);
+  assert.equal(essence.amount,3);
+  assert.equal((await g.state(userId,T0+1)).resources.essence,3);
+  assert.equal(await err(g.buyArenaReward(userId,{reward:"unknown",key:k()},T0+2)),"invalid_reward");
+  await db.prepare("UPDATE resources SET amount=1 WHERE user_id=? AND type='arena_medal'").bind(userId).run();
+  assert.equal(await err(g.buyArenaReward(userId,{reward:"evo_mat",key:k()},T0+3)),"insufficient_resources");
+  assert.equal((await g.state(userId,T0+3)).resources.arena_medal,1);
+});
+
 for (const r of rows) console.log(r[0], "-", r[1], r[2] ? "\n   " + r[2] : "");
 const bad = rows.filter(r => r[0] === "FAIL").length; console.log(`\n${rows.length - bad}/${rows.length} passed`); process.exit(bad ? 1 : 0);
