@@ -8,6 +8,11 @@ const FOODS = ["fruit", "grain", "root", "spicy", "fungus", "rare"];
 const RATE = `CASE s.rarity WHEN 'Common' THEN 20 WHEN 'Uncommon' THEN 28 WHEN 'Rare' THEN 40 WHEN 'Epic' THEN 60 WHEN 'Legendary' THEN 90 ELSE 130 END`;
 const PEND = `(SELECT COALESCE(SUM(CAST(MIN(?1 - m.collect_ts, ${HABITAT_CAP_H*3600}) * ${RATE} * (1 + 0.05*(m.level-1)) * (1 + 0.2 * MAX(0, m.happiness - (?1 - m.happy_ts)/3600.0*2) / 100.0) / 3600.0 AS INTEGER)),0) FROM monsters m JOIN species s ON s.id = m.species_id WHERE m.owner_id = ?2 AND m.state = 'idle')`;
 const uid = () => crypto.randomUUID();
+const arenaSeason = now => {
+  const d = new Date(now * 1000), year = d.getUTCFullYear(), month = d.getUTCMonth();
+  const start = Date.UTC(year, month, 1) / 1000, end = Date.UTC(year, month + 1, 1) / 1000;
+  return { key: year + "-" + String(month + 1).padStart(2, "0"), startsAt: start, endsAt: end, daysLeft: Math.max(0, Math.ceil((end - now) / 86400)) };
+};
 
 export async function atomicWith(db, userId, key, response, stmts, now) {
   if (!key) throw new GameError("idempotency_key_required");
@@ -145,13 +150,19 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return atomic(userId, key, { battleId: bid, ...view(state) }, st, now);
     },
 
-    async arenaLeaderboard(userId) {
-      const [top, mine] = await Promise.all([
+    async arenaLeaderboard(userId, now = Math.floor(Date.now() / 1000)) {
+      const season = arenaSeason(now);
+      const [top, mine, mineSeason] = await Promise.all([
         db.prepare("SELECT u.display_name AS name, r.amount AS medals FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>0 AND u.status='active' ORDER BY r.amount DESC, u.created_at ASC LIMIT 20").all(),
         db.prepare("SELECT COALESCE((SELECT amount FROM resources WHERE user_id=? AND type='arena_medal'),0) AS medals").bind(userId).first(),
+        db.prepare("SELECT points FROM arena_season_scores WHERE season_key=? AND user_id=?").bind(season.key, userId).first(),
       ]);
-      const ahead = await db.prepare("SELECT COUNT(*) AS n FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>? AND u.status='active'").bind(mine.medals).first();
-      return { top: top.results, me: { medals: mine.medals, rank: ahead.n + 1 } };
+      const [ahead, seasonTop, seasonAhead] = await Promise.all([
+        db.prepare("SELECT COUNT(*) AS n FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>? AND u.status='active'").bind(mine.medals).first(),
+        db.prepare("SELECT u.display_name AS name, s.points FROM arena_season_scores s JOIN users u ON u.id=s.user_id WHERE s.season_key=? AND s.points>0 AND u.status='active' ORDER BY s.points DESC, u.created_at ASC LIMIT 20").bind(season.key).all(),
+        db.prepare("SELECT COUNT(*) AS n FROM arena_season_scores s JOIN users u ON u.id=s.user_id WHERE s.season_key=? AND s.points>? AND u.status='active'").bind(season.key, mineSeason?.points || 0).first(),
+      ]);
+      return { season, top: top.results, seasonTop: seasonTop.results, me: { medals: mine.medals, rank: ahead.n + 1, seasonPoints: mineSeason?.points || 0, seasonRank: seasonAhead.n + 1 } };
     },
 
     async buyArenaReward(userId, { reward, key }, now) {
@@ -186,6 +197,10 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
           db.prepare("UPDATE battles SET state = ?, turn = ?, status = ?, rewarded = 1 WHERE id = ?").bind(JSON.stringify(s), s.turn, win ? "won" : "lost", battleId),
           db.prepare("DELETE FROM monster_locks WHERE ref = ?").bind(battleId));
         if (rw.gold) st.push(db.prepare("UPDATE resources SET amount = amount + ? WHERE user_id = ? AND type = 'gold'").bind(rw.gold, userId), ledger(userId, "gold", rw.gold, "battle_win", battleId, now));
+        if (win && b.mode !== "wild") {
+          const season = arenaSeason(now), points = b.mode === "arena_3v3" ? 2 : 1;
+          st.push(db.prepare("INSERT INTO arena_season_scores (season_key,user_id,points,updated_at) VALUES (?,?,?,?) ON CONFLICT(season_key,user_id) DO UPDATE SET points=points+excluded.points,updated_at=excluded.updated_at").bind(season.key, userId, points, now));
+        }
         const credit = (t, n) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount = amount + excluded.amount").bind(userId, t, n);
         for (const t of ["evo_mat", "essence", "arena_medal"]) if (rw[t]) st.push(credit(t, rw[t]), ledger(userId, t, rw[t], b.mode !== "wild" ? "arena_win" : "battle_win", battleId, now));
         for (const u of s.player) {
