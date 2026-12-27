@@ -123,20 +123,23 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       ], now);
     },
 
-    async startBattle(userId, { team, key }, now) {
+    async startBattle(userId, { team, mode = "wild", key }, now) {
+      if (!["wild", "arena"].includes(mode)) throw new GameError("invalid_mode");
       if (!Array.isArray(team) || team.length < 1 || team.length > 3 || new Set(team).size !== team.length) throw new GameError("invalid_team");
+      if (mode === "arena" && !(await db.prepare("SELECT level FROM buildings WHERE user_id=? AND building='arena'").bind(userId).first())) throw new GameError("building_required");
       const rows = [];
       for (const id of team) { const m = await db.prepare("SELECT * FROM monsters WHERE id = ? AND owner_id = ?").bind(id, userId).first(); if (!m) throw new GameError("not_found"); rows.push(m); }
       const bid = uid(), seed = randSeed(), rng = rngFrom(seed);
-      const avg = Math.max(1, Math.round(rows.reduce((s, m) => s + m.level, 0) / rows.length));
+      const avg = Math.max(1, Math.round(rows.reduce((s, m) => s + m.level, 0) / rows.length)) + (mode === "arena" ? 2 : 0);
       const pool = species.filter(s => s.hab === "Sunpetal Isle" && ["Common", "Uncommon", "Rare"].includes(s.r));
       const enemies = Array.from({ length: Math.max(1, team.length - 1) }, () => { const sp = pool[Math.floor(rng() * pool.length)]; return makeUnit(sp, { id: "wild_" + uid(), level: avg, stage: 1, gene_vigor: 15, gene_might: 15, gene_guard: 15, gene_swift: 15 }, abilities); });
       const state = newBattle(seed, rows.map(m => makeUnit(bySp[m.species_id], m, abilities)), enemies);
       const st = [db.prepare("DELETE FROM monster_locks WHERE expires_at < ?").bind(now)];
+      if (mode === "arena") st.push(...spend(userId, "gold", 50), ledger(userId, "gold", -50, "arena_entry", bid, now));
       for (const m of rows) st.push(db.prepare("INSERT INTO monster_locks (monster_id,ref,expires_at) VALUES (?,?,?)").bind(m.id, bid, now + 900));
       st.push(db.prepare("UPDATE monsters SET state = 'battle', state_ref = ? WHERE owner_id = ? AND id IN (" + team.map(() => "?").join(",") + ")").bind(bid, userId, ...team));
-      st.push(db.prepare("UPDATE users SET wild_energy = MIN(30, wild_energy + ((?1 - energy_ts)/1800)*5) - 1, energy_ts = CASE WHEN wild_energy + ((?1 - energy_ts)/1800)*5 >= 30 THEN ?1 ELSE energy_ts + ((?1 - energy_ts)/1800)*1800 END WHERE id = ?2").bind(now, userId));
-      st.push(db.prepare("INSERT INTO battles (id,mode,attacker_id,defender_ref,seed,state,expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)").bind(bid, "wild", userId, "sunpetal", seed, JSON.stringify(state), now + 900, now));
+      if (mode === "wild") st.push(db.prepare("UPDATE users SET wild_energy = MIN(30, wild_energy + ((?1 - energy_ts)/1800)*5) - 1, energy_ts = CASE WHEN wild_energy + ((?1 - energy_ts)/1800)*5 >= 30 THEN ?1 ELSE energy_ts + ((?1 - energy_ts)/1800)*1800 END WHERE id = ?2").bind(now, userId));
+      st.push(db.prepare("INSERT INTO battles (id,mode,attacker_id,defender_ref,seed,state,expires_at,created_at) VALUES (?,?,?,?,?,?,?,?)").bind(bid, mode, userId, mode === "arena" ? "island_arena" : "sunpetal", seed, JSON.stringify(state), now + 900, now));
       return atomic(userId, key, { battleId: bid, ...view(state) }, st, now);
     },
 
@@ -149,13 +152,13 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       let rw = null;
       if (!s.over) st.push(db.prepare("UPDATE battles SET state = ?, turn = ? WHERE id = ?").bind(JSON.stringify(s), s.turn, battleId));
       else {
-        const win = s.winner === "player"; rw = win ? { ...rewards(s.enemy[0].level), evo_mat: 1, essence: rngFrom(s.seed + ":drop")() < 0.25 ? 1 : 0 } : { gold: 0, xp: 0 };
+        const win = s.winner === "player"; rw = win ? { ...rewards(s.enemy[0].level), ...(b.mode === "arena" ? { gold: rewards(s.enemy[0].level).gold + 50, xp: rewards(s.enemy[0].level).xp + 20, arena_medal: 1 } : {}), evo_mat: 1, essence: rngFrom(s.seed + ":drop")() < 0.25 ? 1 : 0 } : { gold: 0, xp: 0 };
         st.push(db.prepare("INSERT INTO battle_rewards (battle_id) VALUES (?)").bind(battleId),
           db.prepare("UPDATE battles SET state = ?, turn = ?, status = ?, rewarded = 1 WHERE id = ?").bind(JSON.stringify(s), s.turn, win ? "won" : "lost", battleId),
           db.prepare("DELETE FROM monster_locks WHERE ref = ?").bind(battleId));
         if (rw.gold) st.push(db.prepare("UPDATE resources SET amount = amount + ? WHERE user_id = ? AND type = 'gold'").bind(rw.gold, userId), ledger(userId, "gold", rw.gold, "battle_win", battleId, now));
         const credit = (t, n) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount = amount + excluded.amount").bind(userId, t, n);
-        for (const t of ["evo_mat", "essence"]) if (rw[t]) st.push(credit(t, rw[t]), ledger(userId, t, rw[t], "battle_win", battleId, now));
+        for (const t of ["evo_mat", "essence", "arena_medal"]) if (rw[t]) st.push(credit(t, rw[t]), ledger(userId, t, rw[t], b.mode === "arena" ? "arena_win" : "battle_win", battleId, now));
         for (const u of s.player) {
           const m = await db.prepare("SELECT level,xp,stage,stars,personality FROM monsters WHERE id = ?").bind(u.id).first();
           const n = win && u.hp > 0 ? addXp(m, Math.floor(rw.xp * (m.personality === "curious" ? 1.1 : 1))) : m; u.gained = n.level - m.level;
