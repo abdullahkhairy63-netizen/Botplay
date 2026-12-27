@@ -30,6 +30,25 @@ await test("construction: island-level gate, 2 builders, one upgrade per buildin
   await Promise.all(Array.from({ length: 5 }, () => i.view(u, a.endsAt + 5)));                    // 5 parallel settles
   const v = await i.view(u, a.endsAt + 5); assert.equal(v.buildings.farm, 2); assert.equal(v.islandXp, 50 + 80 * 1 + (v.buildings.hatchery === 2 ? 80 : 0)); assert.equal(v.plotCount, 9); });
 
+await test("mine: starts after construction, accrues capped gold, and parallel claims pay once", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 41);
+  await db.prepare("UPDATE users SET xp=200 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000);
+  assert.equal((await i.view(u, T0)).mine.level, 0);
+  const job = await i.build(u, { building:"mine", x:5, y:5, key:k() }, T0);
+  assert.equal((await i.view(u, job.endsAt - 1)).mine.level, 0);
+  assert.equal((await i.view(u, job.endsAt)).mine.pendingGold, 0);
+  const at = job.endsAt + 7200;
+  assert.equal((await i.view(u, at)).mine.pendingGold, 20);
+  const results = await Promise.all(Array.from({length:10}, () => i.collectMine(u, {key:k()}, at).then(()=>"ok",e=>e.code)));
+  assert.equal(results.filter(x=>x==="ok").length, 10);
+  assert.equal((await db.prepare("SELECT COALESCE(SUM(delta),0) n FROM ledger WHERE user_id=? AND reason='mine_collect'").bind(u).first()).n, 20);
+  assert.equal((await i.view(u, at)).mine.pendingGold, 0);
+  assert.equal(await err(i.collectMine(u, {key:k()}, at)), "nothing_ready");
+  assert.equal(await gold(db,u), 5000 - 700 + 20);
+  assert.equal((await i.view(u, at + 100 * 3600)).mine.pendingGold, 80);
+});
+
 await test("placement: collision, bounds, island-level unlocks, stock consumed only on success, atomic move, refund on remove", async () => { const { db, g, i } = await fresh(); const u = await mkUser(g, i, 5); await setRes(db, u, "gold", 5000);
   assert.equal(await err(i.placeDecor(u, { item: "oak_tree", x: 5, y: 5, key: k() }, T0)), "insufficient_resources");        // no stock yet
   await i.buyDecor(u, { item: "oak_tree", key: k() }, T0); await i.buyDecor(u, { item: "oak_tree", key: k() }, T0);
