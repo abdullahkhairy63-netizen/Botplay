@@ -56,7 +56,7 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 ## Arena monthly seasons (feature branch)
 - Added UTC calendar-month Arena seasons. A standard Arena win adds 1 seasonal point; an Arena 3v3 win adds 2. Seasonal points are stored independently from permanent Arena medals.
 - Arena leaderboard now shows the current month key, days remaining, seasonal top 20, and the player's seasonal points/rank alongside the all-time medal leaderboard.
-- Added `arena_season_scores` schema table and index; standalone migration: `db/migrations/20261227_arena_seasons.sql`.
+- Added `arena_season_scores` schema table and index; standalone migration: `db/migrations/20261227_arena_seasons.sql` (season score + claim tables).
 - Season rollover is automatic by UTC month key; previous season rows remain archived and permanent medals are untouched.
-- Season-end prize distribution/claim flow is not yet implemented; no automatic rewards are issued at rollover.
+- Added previous-season prize eligibility and one-time claim flow: 1st place gets 3,000 gold + 10 medals; 2nd gets 1,500 gold + 6 medals; 3rd gets 750 gold + 3 medals. Ranking ties are resolved deterministically by account creation time then user ID. Claims are protected by a unique season/user key and idempotency.
 - No production database migration or deployment has been run.
