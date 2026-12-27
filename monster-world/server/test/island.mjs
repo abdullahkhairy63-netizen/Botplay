@@ -49,6 +49,22 @@ await test("mine: starts after construction, accrues capped gold, and parallel c
   assert.equal((await i.view(u, at + 100 * 3600)).mine.pendingGold, 80);
 });
 
+await test("laboratory: crafts evolution material atomically and prevents parallel overspending", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 42);
+  await db.prepare("UPDATE users SET xp=450 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000); await setRes(db, u, "essence", 5);
+  assert.equal(await err(i.craftEvoMaterial(u, {key:k()}, T0)), "building_required");
+  const job = await i.build(u, {building:"laboratory",x:5,y:5,key:k()}, T0);
+  await i.view(u, job.endsAt);
+  assert.equal((await i.view(u, job.endsAt)).laboratory.evoMatOutput, 1);
+  const results = await Promise.all(Array.from({length:6}, () => i.craftEvoMaterial(u, {key:k()}, job.endsAt).then(()=>"ok",e=>e.code)));
+  assert.equal(results.filter(x=>x==="ok").length, 1);
+  assert.equal(results.filter(x=>x==="insufficient_resources").length, 5);
+  assert.equal((await g.state(u, job.endsAt)).resources.essence, 0);
+  assert.equal((await g.state(u, job.endsAt)).resources.evo_mat, 1);
+  assert.equal((await db.prepare("SELECT SUM(delta) n FROM ledger WHERE user_id=? AND reason='lab_craft' AND type='evo_mat'").bind(u).first()).n, 1);
+});
+
 await test("placement: collision, bounds, island-level unlocks, stock consumed only on success, atomic move, refund on remove", async () => { const { db, g, i } = await fresh(); const u = await mkUser(g, i, 5); await setRes(db, u, "gold", 5000);
   assert.equal(await err(i.placeDecor(u, { item: "oak_tree", x: 5, y: 5, key: k() }, T0)), "insufficient_resources");        // no stock yet
   await i.buyDecor(u, { item: "oak_tree", key: k() }, T0); await i.buyDecor(u, { item: "oak_tree", key: k() }, T0);
