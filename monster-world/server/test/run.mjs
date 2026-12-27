@@ -84,6 +84,36 @@ await test("feeding: satiety rises by preference, food is consumed, empty storag
   assert.equal(await err(g.feed(userId, { monsterId: m.id, key: k() }, T0)), "insufficient_resources");
 });
 
+await test("daily and weekly missions track real actions, achievements persist, and claims pay once", async () => {
+  const { db, g } = await fresh();
+  const { userId } = await g.createUser({ telegramId: 888, name: "Objective Player", element: "Nature" }, T0);
+  const starter=(await g.state(userId,T0)).eggs[0];
+  const before=await gold(db,userId);
+  await g.hatch(userId,{eggId:starter.id,key:k()},T0);
+  const monster=(await g.state(userId,T0)).monsters[0];
+  for(let i=0;i<3;i++) await g.feed(userId,{monsterId:monster.id,food:"root",key:k()},T0+10+i);
+  const board=await g.objectiveBoard(userId,T0+20);
+  assert.equal(board.daily.find(x=>x.id==="hatch_1").progress,1);
+  assert.equal(board.daily.find(x=>x.id==="feed_3").progress,3);
+  assert.equal(board.weekly.find(x=>x.id==="hatch_5").progress,1);
+  assert.equal(board.achievements.find(x=>x.id==="first_hatch").progress,1);
+  assert.equal(await err(g.claimObjective(userId,{type:"daily",id:"battle_1",key:k()},T0+20)),"objective_not_complete");
+  const reward=await g.claimObjective(userId,{type:"daily",id:"hatch_1",key:k()},T0+20);
+  assert.deepEqual(reward.reward,{gold:100});
+  assert.equal(await gold(db,userId),before+100);
+  assert.equal(await err(g.claimObjective(userId,{type:"daily",id:"hatch_1",key:k()},T0+21)),"objective_already_claimed");
+  const achievement=await g.claimObjective(userId,{type:"achievement",id:"first_hatch",key:k()},T0+21);
+  assert.deepEqual(achievement.reward,{gold:250,gems:10});
+  assert.equal((await g.state(userId,T0+21)).resources.gems,35);
+  const tomorrow=await g.objectiveBoard(userId,T0+86400);
+  assert.equal(tomorrow.daily.find(x=>x.id==="hatch_1").progress,0);
+  assert.equal(tomorrow.weekly.find(x=>x.id==="hatch_5").progress,1);
+  assert.equal(tomorrow.achievements.find(x=>x.id==="first_hatch").progress,1);
+  const monday=await g.objectiveBoard(userId,T0+3*86400);
+  assert.equal(monday.weekly.find(x=>x.id==="hatch_5").progress,0);
+  assert.equal(monday.achievements.find(x=>x.id==="first_hatch").progress,1);
+});
+
 await test("battle: server-side result, locks, energy, rewards paid once, no actions after the end, no double-act race", async () => {
   const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 9, name: "I", element: "Nature" }, T0);
   const intruder = (await g.createUser({ telegramId: 10, name: "J" }, T0)).userId;
@@ -178,6 +208,10 @@ await test("arena 3v3 requires three monsters, fields three enemies, and awards 
   assert.equal(result.rewards.arena_medal,2);
   assert.equal((await g.state(userId,T0+1805)).resources.arena_medal,2);
   assert.equal((await g.arenaLeaderboard(userId,T0+1805)).me.seasonPoints,2);
+  const objectives=await g.objectiveBoard(userId,T0+1805);
+  assert.equal(objectives.daily.find(x=>x.id==="battle_1").progress,1);
+  assert.equal(objectives.weekly.find(x=>x.id==="arena_3").progress,1);
+  assert.equal(objectives.achievements.find(x=>x.id==="arena_10").progress,1);
 });
 
 await test("arena leaderboard ranks players by medals and returns the current player's rank", async () => {
