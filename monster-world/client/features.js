@@ -89,11 +89,12 @@
     return labels[p.ref]?.[lang==="en"?1:0]||p.ref;
   };
   function build(){
-    const built=island.buildings||{}, activeJobs=island.constructions||[], used=new Set();
+    const built=island.buildings||{}, activeJobs=island.constructions||[], mine=island.mine||{level:0,ratePerHour:0,pendingGold:0}, used=new Set();
     (island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
     let spot=null;for(let y=0;y<island.grid-1&&!spot;y++)for(let x=0;x<island.grid-1&&!spot;x++)if([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([a,b])=>!used.has(a+","+b)))spot={x,y};
+    const minePanel='<section class="card"><div class="row"><b>⛏️ '+tr("منجم الجزيرة","Island Mine")+'</b><span class="small">'+(mine.level?tr("المستوى ","Lv ")+mine.level:tr("غير مبني","Not built"))+'</span></div>'+(mine.level?'<p class="small">'+tr("الإنتاج","Production")+': '+mine.ratePerHour+' 🪙 / '+tr("ساعة","hour")+' · '+tr("المخزون","Stored")+': <b>'+mine.pendingGold+' 🪙</b></p>'+btn("mine-collect",tr("جمع الذهب","Collect gold"),mine.pendingGold>0?'':'disabled'):'<p class="small">'+tr("ابنِ المنجم ليجمع الذهب تلقائيًا، بحد أقصى 8 ساعات.","Build the mine to generate gold automatically, up to an 8-hour cap.")+'</p>')+'</section>';
     return '<section class="card"><b>Island level '+island.islandLevel+'</b><p class="small">Builders: '+activeJobs.length+'/2</p>'+
-      activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+
+      activeJobs.map(j=>'<div class="row"><span>'+esc(j.building)+'</span><b>'+Math.max(0,Math.ceil((j.ends_at-window.MW.getTime())/60))+' min</b></div>').join("")+'</section>'+minePanel+
       '<section class="card"><b>Your buildings</b>'+Object.entries(built).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · Lv '+v+'</span>'+btn("upgrade","Upgrade",'data-building="'+k+'"')+'</div>').join("")+'</section>'+
       '<section class="card"><b>Build new</b>'+Object.entries(data().unlocks||{}).filter(([k,v])=>!built[k]&&!activeJobs.some(j=>j.building===k)).map(([k,v])=>'<div class="row"><span>'+esc(k)+' · '+v.cost_gold+' gold · island '+v.island_level_req+'</span>'+btn("build","Build",'data-building="'+k+'" '+(island.islandLevel<v.island_level_req||!spot?'disabled':''))+'</div>').join("")+'</section>'+decorations()+islandEditor();
   }
@@ -151,6 +152,7 @@
       if(a==="harvest")await window.MW.act("farm/harvest",{});
       if(a==="plant")await window.MW.act("farm/plant",{slot:+$("#fx-plot").value,crop:$("#fx-crop").value});
       if(a==="upgrade")await window.MW.act("island/upgrade",{building:b.dataset.building});
+      if(a==="mine-collect")await window.MW.act("mine/collect",{});
       if(a==="build"){
         const used=new Set();(island.placements||[]).forEach(p=>{for(let x=p.x;x<p.x+p.w;x++)for(let y=p.y;y<p.y+p.h;y++)used.add(x+","+y)});
         let spot=null;for(let y=0;y<island.grid-1&&!spot;y++)for(let x=0;x<island.grid-1&&!spot;x++)if([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([a,b])=>!used.has(a+","+b)))spot={x,y};
