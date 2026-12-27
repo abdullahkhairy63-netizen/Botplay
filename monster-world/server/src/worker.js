@@ -36,7 +36,7 @@ function memLimit(bucket, max, t) { const w = Math.floor(t / 60), e = mem.get(bu
 async function dbLimit(env, bucket, max, t) { const r = await env.DB.prepare("INSERT INTO rate_limit_counters (bucket,window_start,count) VALUES (?,?,1) ON CONFLICT(bucket,window_start) DO UPDATE SET count = count + 1 RETURNING count").bind(bucket, Math.floor(t / 60) * 60).first(); return { ok: r.count <= max, first: r.count === max + 1 }; }
 const secEvent = (env, user, type, sev, data, t) => env.DB.prepare("INSERT INTO security_events (user_id,type,severity,data,created_at) VALUES (?,?,?,?,?)").bind(user, type, sev, JSON.stringify(data), t).run().catch(() => {});
 const SENSITIVE = new Set(["egg/buy", "egg/hatch", "decor/buy", "island/upgrade", "breed", "island/build", "mine/collect", "lab/craft", "market/buy"]), AUDIT = new Set([...SENSITIVE, "farm/harvest", "collect", "monster/evolve", "monster/ascend", "training/collect"]);
-const STATUS = { rate_limited: 429, builders_busy: 409, already_upgrading: 409, cell_occupied: 409, plot_busy: 409, already_played: 409, unauthorized: 401, not_found: 404, conflict: 409, monster_locked: 409, hatchery_full: 409, not_ready: 409, nothing_ready: 409 };
+const STATUS = { full_team_required: 400, rate_limited: 429, builders_busy: 409, already_upgrading: 409, cell_occupied: 409, plot_busy: 409, already_played: 409, unauthorized: 401, not_found: 404, conflict: 409, monster_locked: 409, hatchery_full: 409, not_ready: 409, nothing_ready: 409 };
 
 export default {
   async fetch(req, env) {
