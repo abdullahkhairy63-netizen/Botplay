@@ -131,6 +131,38 @@ await test("arena: requires Arena building, costs gold not wild energy, and pays
 });
 
 
+
+await test("arena 3v3 requires three monsters, fields three enemies, and awards two medals", async () => {
+  const { db, g } = await fresh();
+  const { userId } = await g.createUser({ telegramId: 301, name: "Arena Trio" }, T0);
+  const starter = (await g.state(userId,T0)).eggs[0];
+  await g.hatch(userId,{eggId:starter.id,key:k()},T0);
+  const e1=await g.buyEgg(userId,{type:"wild",key:k()},T0);
+  const e2=await g.buyEgg(userId,{type:"wild",key:k()},T0);
+  await g.hatch(userId,{eggId:e1.eggId,key:k()},T0+1800);
+  await g.hatch(userId,{eggId:e2.eggId,key:k()},T0+1800);
+  const team=(await g.state(userId,T0+1800)).monsters.map(m=>m.id);
+  assert.equal(team.length,3);
+  await db.prepare("INSERT INTO buildings (user_id,building,level) VALUES (?,'arena',1)").bind(userId).run();
+  const energy=(await g.state(userId,T0+1800)).wildEnergy;
+  assert.equal(await err(g.startBattle(userId,{team:team.slice(0,2),mode:"arena_3v3",key:k()},T0+1800)),"full_team_required");
+  const battle=await g.startBattle(userId,{team,mode:"arena_3v3",key:k()},T0+1800);
+  assert.equal((await g.state(userId,T0+1800)).wildEnergy,energy);
+  assert.equal(await gold(db,userId),600-400-50);
+  const row=await db.prepare("SELECT mode,state FROM battles WHERE id=?").bind(battle.battleId).first();
+  assert.equal(row.mode,"arena_3v3");
+  const state=JSON.parse(row.state);
+  assert.equal(state.player.length,3);assert.equal(state.enemy.length,3);
+  state.player.forEach(u=>{u.spd=999;u.hp=9999;u.maxhp=9999});
+  state.enemy.forEach(u=>{u.hp=1;u.maxhp=1});
+  await db.prepare("UPDATE battles SET state=? WHERE id=?").bind(JSON.stringify(state),battle.battleId).run();
+  let result;
+  for(let i=0;i<4;i++){result=await g.battleAct(userId,{battleId:battle.battleId,action:"attack",key:k()},T0+1801+i);if(result.over)break;}
+  assert.equal(result.winner,"player");
+  assert.equal(result.rewards.arena_medal,2);
+  assert.equal((await g.state(userId,T0+1805)).resources.arena_medal,2);
+});
+
 await test("arena leaderboard ranks players by medals and returns the current player's rank", async () => {
   const { db, g } = await fresh();
   const a = (await g.createUser({ telegramId: 201, name: "Bronze" }, T0)).userId;
