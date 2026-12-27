@@ -100,4 +100,23 @@ await test("personality effects: lazy hungers slower, greedy gets +20% favorite 
   const sp = data.species.find(s => s.id === "emberpup"), mm = { id: "a", level: 5, stage: 1, gene_vigor: 10, gene_might: 10, gene_guard: 10, gene_swift: 10 };
   assert.ok(makeUnit(sp, { ...mm, personality: "brave" }, []).atk > makeUnit(sp, { ...mm, personality: "playful" }, []).atk); });
 
+await test("market: requires construction, sells food packs atomically, respects warehouse capacity and gold", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 43);
+  await db.prepare("UPDATE users SET xp=800 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000);
+  assert.equal(await err(i.buyMarketFood(u, {food:"fruit",key:k()}, T0)), "building_required");
+  const job = await i.build(u, {building:"market",x:5,y:5,key:k()}, T0);
+  await i.view(u, job.endsAt);
+  const bought = await i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt);
+  assert.deepEqual(bought, {food:"fruit",amount:5,goldSpent:50});
+  assert.equal((await g.state(u, job.endsAt)).resources.food_fruit, 5);
+  assert.equal(await gold(db,u), 5000 - 600 - 50);
+  assert.equal(await err(i.buyMarketFood(u, {food:"unknown",key:k()}, job.endsAt)), "invalid_food");
+  await setRes(db,u,"food_fruit",98);
+  assert.equal(await err(i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt)), "storage_full");
+  await setRes(db,u,"gold",1);
+  assert.equal(await err(i.buyMarketFood(u, {food:"grain",key:k()}, job.endsAt)), "insufficient_resources");
+  assert.equal((await g.state(u,job.endsAt)).resources.food_grain,0);
+});
+
 done();
