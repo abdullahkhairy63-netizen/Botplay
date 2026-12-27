@@ -154,6 +154,24 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return { top: top.results, me: { medals: mine.medals, rank: ahead.n + 1 } };
     },
 
+    async buyArenaReward(userId, { reward, key }, now) {
+      const offers = {
+        evo_mat: { cost: 5, amount: 1 },
+        essence: { cost: 4, amount: 3 },
+        gold: { cost: 3, amount: 500 },
+      };
+      const offer = offers[reward];
+      if (!offer) throw new GameError("invalid_reward");
+      const ref = uid();
+      const stmts = [
+        ...spend(userId, "arena_medal", offer.cost),
+        db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId, reward, offer.amount),
+        ledger(userId, "arena_medal", -offer.cost, "arena_shop", ref, now),
+        ledger(userId, reward, offer.amount, "arena_shop", ref, now),
+      ];
+      return atomic(userId, key, { reward, amount: offer.amount, medalsSpent: offer.cost }, stmts, now);
+    },
+
     async battleAct(userId, { battleId, action = "attack", key }, now) {
       const b = await db.prepare("SELECT * FROM battles WHERE id = ? AND attacker_id = ?").bind(battleId, userId).first();
       if (!b) throw new GameError("not_found"); if (b.status !== "active") throw new GameError("battle_over"); if (b.expires_at < now) throw new GameError("battle_expired");
