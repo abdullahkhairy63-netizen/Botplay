@@ -13,6 +13,42 @@ const arenaSeason = now => {
   const start = Date.UTC(year, month, 1) / 1000, end = Date.UTC(year, month + 1, 1) / 1000;
   return { key: year + "-" + String(month + 1).padStart(2, "0"), startsAt: start, endsAt: end, daysLeft: Math.max(0, Math.ceil((end - now) / 86400)) };
 };
+const OBJECTIVES = {
+  daily: [
+    {id:"hatch_1",event:"hatch",title:"فقس بيضة",titleEn:"Hatch an egg",target:1,reward:{gold:100}},
+    {id:"feed_3",event:"feed",title:"أطعم وحوشك 3 مرات",titleEn:"Feed monsters 3 times",target:3,reward:{gold:75}},
+    {id:"battle_1",event:"battle_win",title:"اكسب معركة",titleEn:"Win a battle",target:1,reward:{gold:150}},
+  ],
+  weekly: [
+    {id:"hatch_5",event:"hatch",title:"فقس 5 بيضات",titleEn:"Hatch 5 eggs",target:5,reward:{gold:350}},
+    {id:"feed_15",event:"feed",title:"أطعم وحوشك 15 مرة",titleEn:"Feed monsters 15 times",target:15,reward:{gold:300}},
+    {id:"battle_5",event:"battle_win",title:"اكسب 5 معارك",titleEn:"Win 5 battles",target:5,reward:{gold:500}},
+    {id:"arena_3",event:"arena_win",title:"اكسب 3 تحديات ساحة",titleEn:"Win 3 Arena battles",target:3,reward:{gold:700,arena_medal:2}},
+  ],
+  achievement: [
+    {id:"first_hatch",event:"hatch",title:"أول تنين",titleEn:"First dragon",target:1,reward:{gold:250,gems:10}},
+    {id:"hatch_10",event:"hatch",title:"جامع التنانين",titleEn:"Dragon collector",target:10,reward:{gold:500,gems:20}},
+    {id:"feed_50",event:"feed",title:"مُربّي ماهر",titleEn:"Caring trainer",target:50,reward:{gold:500,gems:15}},
+    {id:"battle_10",event:"battle_win",title:"محارب",titleEn:"Warrior",target:10,reward:{gold:750,gems:20}},
+    {id:"arena_10",event:"arena_win",title:"بطل الساحة",titleEn:"Arena champion",target:10,reward:{gold:1000,arena_medal:5}},
+  ],
+};
+const objectivePeriods = now => {
+  const d = new Date(now * 1000), day = d.toISOString().slice(0,10);
+  const weekday = (d.getUTCDay() + 6) % 7, monday = new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-weekday)).toISOString().slice(0,10);
+  return { daily: day, weekly: monday };
+};
+const objectiveStatements = (db,userId,event,amount,now) => {
+  const periods = objectivePeriods(now), stmts = [];
+  for (const type of ["daily","weekly","achievement"]) {
+    for (const o of OBJECTIVES[type].filter(x=>x.event===event)) {
+      const period = type==="achievement" ? "all" : periods[type];
+      stmts.push(db.prepare("INSERT INTO player_objectives (user_id,objective_type,period_key,objective_id,progress,target,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,objective_type,period_key,objective_id) DO UPDATE SET progress=MIN(player_objectives.target,player_objectives.progress+excluded.progress),updated_at=excluded.updated_at").bind(userId,type,period,o.id,amount,o.target,now));
+    }
+  }
+  return stmts;
+};
+
 
 export async function atomicWith(db, userId, key, response, stmts, now) {
   if (!key) throw new GameError("idempotency_key_required");
@@ -29,6 +65,7 @@ export async function atomicWith(db, userId, key, response, stmts, now) {
     if (m.includes("pet_log")) throw new GameError("already_played");
     if (m.includes("breed_guard")) throw new GameError("cooldown");
     if (m.includes("arena_season_claims")) throw new GameError("season_reward_claimed");
+    if (m.includes("objective_claims")) throw new GameError("objective_already_claimed");
     if (m.includes("evolution_log") || m.includes("ascend_log") || m.includes("claims")) throw new GameError("conflict");
     if (m.includes("training_jobs")) throw new GameError("training_slots_full");
     if (m.includes("construction_jobs.slot") && false) throw new GameError("x");
@@ -72,6 +109,33 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return { userId: id, existing: false };
     },
 
+    async objectiveBoard(userId, now) {
+      const periods=objectivePeriods(now);
+      const [daily,weekly,achievements,claims]=await Promise.all([
+        db.prepare("SELECT objective_id,progress,target FROM player_objectives WHERE user_id=? AND objective_type='daily' AND period_key=?").bind(userId,periods.daily).all(),
+        db.prepare("SELECT objective_id,progress,target FROM player_objectives WHERE user_id=? AND objective_type='weekly' AND period_key=?").bind(userId,periods.weekly).all(),
+        db.prepare("SELECT objective_id,progress,target FROM player_objectives WHERE user_id=? AND objective_type='achievement' AND period_key='all'").bind(userId).all(),
+        db.prepare("SELECT objective_type,period_key,objective_id FROM objective_claims WHERE user_id=?").bind(userId).all(),
+      ]);
+      const claimed=new Set(claims.results.map(x=>x.objective_type+"|"+x.period_key+"|"+x.objective_id));
+      const shape=(type,rows,period)=>OBJECTIVES[type].map(o=>{const row=rows.find(x=>x.objective_id===o.id);return {...o,progress:row?.progress||0,claimed:claimed.has(type+"|"+period+"|"+o.id)};});
+      return {periods,daily:shape("daily",daily.results,periods.daily),weekly:shape("weekly",weekly.results,periods.weekly),achievements:shape("achievement",achievements.results,"all")};
+    },
+    async claimObjective(userId,{type,id,key},now) {
+      if(!["daily","weekly","achievement"].includes(type))throw new GameError("invalid_objective");
+      const def=OBJECTIVES[type].find(x=>x.id===id);if(!def)throw new GameError("invalid_objective");
+      const period=type==="achievement"?"all":objectivePeriods(now)[type];
+      const row=await db.prepare("SELECT progress FROM player_objectives WHERE user_id=? AND objective_type=? AND period_key=? AND objective_id=?").bind(userId,type,period,id).first();
+      if(!row||row.progress<def.target)throw new GameError("objective_not_complete");
+      const ref=uid(),reward=def.reward;
+      const stmts=[db.prepare("INSERT INTO objective_claims (user_id,objective_type,period_key,objective_id,claimed_at) VALUES (?,?,?,?,?)").bind(userId,type,period,id,now)];
+      for(const [resource,amount] of Object.entries(reward)){
+        stmts.push(db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId,resource,amount));
+        stmts.push(ledger(userId,resource,amount,"objective_reward",ref,now));
+      }
+      return atomic(userId,key,{type,id,period,reward},stmts,now);
+    },
+
     async state(userId, now) {
       const [r, m, e, u] = await Promise.all([
         db.prepare("SELECT type, amount FROM resources WHERE user_id = ?").bind(userId).all(),
@@ -106,6 +170,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
         db.prepare("INSERT INTO hatch_log (egg_id,owner_id,egg_type,seed,roll,rarity,species_id,monster_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(eggId, userId, egg.egg_type, seed, roll, sp.r, sp.id, mid, now),
         db.prepare("UPDATE eggs SET hatched = 1 WHERE id = ? AND owner_id = ?").bind(eggId, userId),
         db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(mid, userId, sp.id, g.vigor, g.might, g.guard, g.swift, now, egg.egg_type, now, now, pers, hue, shiny),
+        ...objectiveStatements(db,userId,"hatch",1,now),
       ], now);
     },
 
@@ -126,6 +191,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return atomic(userId, key, { monsterId, food: f, satietyGain: gain }, [
         ...spend(userId, "food_" + f, 1), ledger(userId, "food_" + f, -1, "feed", monsterId, now),
         db.prepare("UPDATE monsters SET satiety = MIN(100, MAX(0, satiety - (?1 - satiety_ts)/3600.0 * (CASE personality WHEN 'lazy' THEN 0.75 ELSE 1 END)) + ?2), satiety_ts = ?1 WHERE id = ?3 AND owner_id = ?4").bind(now, gain, monsterId, userId),
+        ...objectiveStatements(db,userId,"feed",1,now),
       ], now);
     },
 
@@ -226,6 +292,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
           const season = arenaSeason(now), points = b.mode === "arena_3v3" ? 2 : 1;
           st.push(db.prepare("INSERT INTO arena_season_scores (season_key,user_id,points,updated_at) VALUES (?,?,?,?) ON CONFLICT(season_key,user_id) DO UPDATE SET points=points+excluded.points,updated_at=excluded.updated_at").bind(season.key, userId, points, now));
         }
+        if (win) st.push(...objectiveStatements(db,userId,"battle_win",1,now),...(b.mode!=="wild"?objectiveStatements(db,userId,"arena_win",1,now):[]));
         const credit = (t, n) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount = amount + excluded.amount").bind(userId, t, n);
         for (const t of ["evo_mat", "essence", "arena_medal"]) if (rw[t]) st.push(credit(t, rw[t]), ledger(userId, t, rw[t], b.mode !== "wild" ? "arena_win" : "battle_win", battleId, now));
         for (const u of s.player) {
