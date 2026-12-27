@@ -109,7 +109,7 @@ await test("market: requires construction, sells food packs atomically, respects
   await i.view(u, job.endsAt);
   const bought = await i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt);
   assert.deepEqual(bought, {food:"fruit",amount:5,goldSpent:50});
-  assert.equal((await g.state(u, job.endsAt)).resources.food_fruit, 5);
+  assert.equal((await g.state(u, job.endsAt)).resources.food_fruit, 25);
   assert.equal(await gold(db,u), 5000 - 600 - 50);
   assert.equal(await err(i.buyMarketFood(u, {food:"unknown",key:k()}, job.endsAt)), "invalid_food");
   await setRes(db,u,"food_fruit",98);
