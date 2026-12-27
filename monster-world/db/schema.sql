@@ -232,7 +232,7 @@ CREATE TABLE expedition_monsters (expedition_id TEXT NOT NULL REFERENCES expedit
 
 -- ───────────── BATTLES ─────────────
 CREATE TABLE battles (
-  id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('wild','arena','pvp','territory','boss','clan_war','tournament')),
+  id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('wild','arena','arena_3v3','pvp','territory','boss','clan_war','tournament')),
   attacker_id TEXT NOT NULL, defender_ref TEXT,         -- user id / clan id / wild spawn id
   seed TEXT NOT NULL, state TEXT NOT NULL,              -- JSON battle state (server only)
   turn INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','won','lost','draw','abandoned')),
