@@ -347,3 +347,14 @@ CREATE TABLE training_jobs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, monster_
 CREATE UNIQUE INDEX uq_train_slot ON training_jobs(user_id, slot) WHERE done = 0;
 CREATE TABLE training_daily (monster_id TEXT NOT NULL, day INTEGER NOT NULL, xp INTEGER NOT NULL CHECK (xp BETWEEN 0 AND 300), PRIMARY KEY (monster_id, day)) WITHOUT ROWID;
 CREATE TABLE monster_affinity (monster_id TEXT NOT NULL, element TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (monster_id, element)) WITHOUT ROWID;
+
+
+-- Monthly Arena seasons. All-time medals remain in resources; seasonal points reset by UTC month key.
+CREATE TABLE IF NOT EXISTS arena_season_scores (
+  season_key TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (season_key, user_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_arena_season_rank ON arena_season_scores(season_key, points DESC, updated_at);
