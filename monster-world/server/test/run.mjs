@@ -127,6 +127,7 @@ await test("arena: requires Arena building, costs gold not wild energy, and pays
   const result=await g.battleAct(userId,{battleId:b.battleId,action:"attack",key:k()},T0+1);
   assert.equal(result.winner,"player"); assert.equal(result.rewards.arena_medal,1);
   assert.equal((await g.state(userId,T0+1)).resources.arena_medal,1);
+  assert.equal((await g.arenaLeaderboard(userId,T0+1)).me.seasonPoints,1);
   assert.equal(await gold(db,userId),5000-50+result.rewards.gold);
 });
 
@@ -161,6 +162,27 @@ await test("arena 3v3 requires three monsters, fields three enemies, and awards 
   assert.equal(result.winner,"player");
   assert.equal(result.rewards.arena_medal,2);
   assert.equal((await g.state(userId,T0+1805)).resources.arena_medal,2);
+  assert.equal((await g.arenaLeaderboard(userId,T0+1805)).me.seasonPoints,2);
+});
+
+await test("Arena monthly leaderboard rolls over by UTC month without removing permanent medals", async () => {
+  const { db, g } = await fresh();
+  const a = (await g.createUser({ telegramId: 205, name: "Season A" }, T0)).userId;
+  const b = (await g.createUser({ telegramId: 206, name: "Season B" }, T0)).userId;
+  const key = new Date(T0 * 1000).toISOString().slice(0,7);
+  await db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,'arena_medal',4)").bind(a).run();
+  await db.prepare("INSERT INTO arena_season_scores (season_key,user_id,points,updated_at) VALUES (?,?,?,?)").bind(a,key,3,T0).run();
+  await db.prepare("INSERT INTO arena_season_scores (season_key,user_id,points,updated_at) VALUES (?,?,?,?)").bind(b,key,7,T0).run();
+  const current = await g.arenaLeaderboard(a,T0);
+  assert.equal(current.me.seasonPoints,3);
+  assert.equal(current.me.seasonRank,2);
+  assert.deepEqual(current.seasonTop.map(x=>x.points),[7,3]);
+  const nextMonth = Date.UTC(2027,1,1)/1000+60;
+  const next = await g.arenaLeaderboard(a,nextMonth);
+  assert.equal(next.me.seasonPoints,0);
+  assert.equal(next.me.medals,4);
+  assert.equal(next.seasonTop.length,0);
+  assert.notEqual(next.season.key,key);
 });
 
 await test("arena leaderboard ranks players by medals and returns the current player's rank", async () => {
