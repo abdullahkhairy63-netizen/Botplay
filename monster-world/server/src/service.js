@@ -28,6 +28,7 @@ export async function atomicWith(db, userId, key, response, stmts, now) {
     if (m.includes("farm_plots")) throw new GameError("plot_busy");
     if (m.includes("pet_log")) throw new GameError("already_played");
     if (m.includes("breed_guard")) throw new GameError("cooldown");
+    if (m.includes("arena_season_claims")) throw new GameError("season_reward_claimed");
     if (m.includes("evolution_log") || m.includes("ascend_log") || m.includes("claims")) throw new GameError("conflict");
     if (m.includes("training_jobs")) throw new GameError("training_slots_full");
     if (m.includes("construction_jobs.slot") && false) throw new GameError("x");
@@ -152,17 +153,41 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
 
     async arenaLeaderboard(userId, now = Math.floor(Date.now() / 1000)) {
       const season = arenaSeason(now);
-      const [top, mine, mineSeason] = await Promise.all([
+      const previous = arenaSeason(season.startsAt - 1);
+      const [top, mine, mineSeason, previousScore, previousClaim] = await Promise.all([
         db.prepare("SELECT u.display_name AS name, r.amount AS medals FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>0 AND u.status='active' ORDER BY r.amount DESC, u.created_at ASC LIMIT 20").all(),
         db.prepare("SELECT COALESCE((SELECT amount FROM resources WHERE user_id=? AND type='arena_medal'),0) AS medals").bind(userId).first(),
         db.prepare("SELECT points FROM arena_season_scores WHERE season_key=? AND user_id=?").bind(season.key, userId).first(),
+        db.prepare("SELECT points FROM arena_season_scores WHERE season_key=? AND user_id=?").bind(previous.key, userId).first(),
+        db.prepare("SELECT 1 AS claimed FROM arena_season_claims WHERE season_key=? AND user_id=?").bind(previous.key, userId).first(),
       ]);
-      const [ahead, seasonTop, seasonAhead] = await Promise.all([
+      const [ahead, seasonTop, seasonAhead, previousAhead] = await Promise.all([
         db.prepare("SELECT COUNT(*) AS n FROM resources r JOIN users u ON u.id=r.user_id WHERE r.type='arena_medal' AND r.amount>? AND u.status='active'").bind(mine.medals).first(),
         db.prepare("SELECT u.display_name AS name, s.points FROM arena_season_scores s JOIN users u ON u.id=s.user_id WHERE s.season_key=? AND s.points>0 AND u.status='active' ORDER BY s.points DESC, u.created_at ASC LIMIT 20").bind(season.key).all(),
         db.prepare("SELECT COUNT(*) AS n FROM arena_season_scores s JOIN users u ON u.id=s.user_id WHERE s.season_key=? AND s.points>? AND u.status='active'").bind(season.key, mineSeason?.points || 0).first(),
+        previousScore ? db.prepare("SELECT COUNT(*) AS n FROM arena_season_scores s JOIN users u ON u.id=s.user_id JOIN users me ON me.id=? WHERE s.season_key=? AND (s.points>? OR (s.points=? AND (u.created_at<me.created_at OR (u.created_at=me.created_at AND s.user_id<me.id))) ) AND u.status='active'").bind(userId, previous.key, previousScore.points, previousScore.points).first() : Promise.resolve({n:0}),
       ]);
-      return { season, top: top.results, seasonTop: seasonTop.results, me: { medals: mine.medals, rank: ahead.n + 1, seasonPoints: mineSeason?.points || 0, seasonRank: seasonAhead.n + 1 } };
+      const previousRank = previousScore ? previousAhead.n + 1 : null;
+      const prize = previousRank===1?{gold:3000,medals:10}:previousRank===2?{gold:1500,medals:6}:previousRank===3?{gold:750,medals:3}:null;
+      return { season, previousReward: previousScore ? { seasonKey: previous.key, points: previousScore.points, rank: previousRank, claimed: !!previousClaim, prize } : null, top: top.results, seasonTop: seasonTop.results, me: { medals: mine.medals, rank: ahead.n + 1, seasonPoints: mineSeason?.points || 0, seasonRank: seasonAhead.n + 1 } };
+    },
+
+    async claimArenaSeasonReward(userId, { key }, now) {
+      const current = arenaSeason(now), previous = arenaSeason(current.startsAt - 1);
+      const score = await db.prepare("SELECT points FROM arena_season_scores WHERE season_key=? AND user_id=?").bind(previous.key,userId).first();
+      if (!score || score.points <= 0) throw new GameError("no_season_reward");
+      const ahead = await db.prepare("SELECT COUNT(*) AS n FROM arena_season_scores s JOIN users u ON u.id=s.user_id JOIN users me ON me.id=? WHERE s.season_key=? AND (s.points>? OR (s.points=? AND (u.created_at<me.created_at OR (u.created_at=me.created_at AND s.user_id<me.id))) ) AND u.status='active'").bind(userId,previous.key,score.points,score.points).first();
+      const rank = ahead.n + 1;
+      const prize = rank===1?{gold:3000,medals:10}:rank===2?{gold:1500,medals:6}:rank===3?{gold:750,medals:3}:null;
+      if (!prize) throw new GameError("no_season_reward");
+      const ref = uid();
+      const credit = (type,amount) => db.prepare("INSERT INTO resources (user_id,type,amount) VALUES (?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId,type,amount);
+      return atomic(userId,key,{seasonKey:previous.key,rank,...prize},[
+        db.prepare("INSERT INTO arena_season_claims (season_key,user_id,rank,claimed_at) VALUES (?,?,?,?)").bind(previous.key,userId,rank,now),
+        credit("gold",prize.gold),credit("arena_medal",prize.medals),
+        ledger(userId,"gold",prize.gold,"arena_season_reward",ref,now),
+        ledger(userId,"arena_medal",prize.medals,"arena_season_reward",ref,now),
+      ],now);
     },
 
     async buyArenaReward(userId, { reward, key }, now) {
