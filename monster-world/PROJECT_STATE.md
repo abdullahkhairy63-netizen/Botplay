@@ -26,6 +26,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
 ## Verification
+- GitHub Actions run #138 (2026-12-28): SUCCESS — browser JavaScript syntax check and complete server test suite.
 - GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
 - Client inline JavaScript syntax: PASS (runs #37–#38; run #38 also passed the complete server test suite after the island editor changes).
 - Worker/service JavaScript syntax: PASS.
@@ -40,7 +41,7 @@ Still needed: breeding odds preview, detailed monster profiles, animation and au
 
 ## Backend coverage
 Implemented and locally tested: Telegram initData validation, signed sessions, DB-backed sensitive-action rate limits, audit/security events, egg/hatch economy, habitat income, feeding/play/personality, farming, construction, placement rules, breeding/genetics/hybrids, evolution, ascension, training, battle slice.
-Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/history; Arena seasons; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; missions/achievements/login rewards/notifications; Guardian monsters; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
+Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/bosses/history; regions/expeditions; clans/wars; friends/gifts/visits; trading/marketplace; events/world bosses; notifications; Guardian monsters; hybrid evolutions and per-stage abilities; cron cleanup; backup restore drill; load and full security review.
 
 ## Next steps
 1. Test ground/object tap-to-move, camera zoom buttons, pinch/orbit gestures, dragon tap reaction, and 3D selection/highlight bridge in Telegram Android WebView.
