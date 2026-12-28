@@ -57,8 +57,20 @@ async function refresh(){S=await api("state");off=S.now-Math.floor(Date.now()/10
 function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lang").textContent=lang==="ar"?"EN":"ع";
 document.querySelectorAll("nav button").forEach(b=>{b.textContent=t(b.dataset.t);b.classList.toggle("on",b.dataset.t===tab)});
 $("#v").innerHTML=tab==="island"?island():tab==="hatch"?hatch():battle();
-if(tab==="battle")loadArenaRanking();if(tab==="island")loadObjectives()}
+if(tab==="battle")loadArenaRanking();if(tab==="island"){loadObjectives();loadLoginStatus()}}
 function htmlSafe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function loginMarkup(){return '<section class="card" id="login-panel"><b>🔥 '+(lang==="ar"?"مكافأة الدخول اليومي":"Daily login reward")+'</b><p class="small">'+(lang==="ar"?"تحميل سلسلة الدخول...":"Loading login streak...")+'</p></section>'}
+async function loadLoginStatus(){
+ const host=$("#login-panel");if(!host)return;
+ try{
+  const data=await api("login/status");if(tab!=="island"||!$("#login-panel"))return;
+  const reward=data.reward||{},rewardText=[reward.gold?reward.gold+" 🪙":"",reward.gems?reward.gems+" 💎":"",reward.evo_mat?reward.evo_mat+" 🧬":""].filter(Boolean).join(" + ")||"—";
+  const days=(data.cycle||[]).map((r,i)=>{const n=i+1,active=((data.nextStreakDay-1)%7)+1===n;const val=[r.gold?r.gold+"🪙":"",r.gems?r.gems+"💎":"",r.evo_mat?r.evo_mat+"🧬":""].filter(Boolean).join(" + ")||"—";return '<div style="text-align:center;padding:6px 2px;border:1px solid '+(active?'#d49a25':'#8a5a2b44')+';border-radius:9px;background:'+(active?'#f2b63233':'transparent')+'"><b>'+n+'</b><div class="small">'+val+'</div></div>'}).join("");
+  host.innerHTML='<div class="row"><b>🔥 '+(lang==="ar"?"سلسلة الدخول":"Login streak")+'</b><b>'+data.currentStreak+' '+(lang==="ar"?"يوم":"days")+'</b></div><div class="row"><span class="small">'+(lang==="ar"?"أفضل سلسلة: ":"Best streak: ")+data.bestStreak+'</span><span class="small">'+(lang==="ar"?"إجمالي الاستلام: ":"Total claims: ")+data.totalClaims+'</span></div><div class="row"><span class="small">'+(lang==="ar"?"مكافأة اليوم · اليوم ":"Today's reward · Day ")+data.nextStreakDay+'</span><b>'+rewardText+'</b></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0">'+days+'</div>'+(data.claimedToday?'<span class="small">'+(lang==="ar"?"تم استلام مكافأة اليوم ✓":"Today's reward claimed ✓")+'</span>':'<button class="s" data-a="login-claim">'+(lang==="ar"?"استلم مكافأة الدخول":"Claim daily reward")+'</button>')+'<p class="small" style="margin-top:6px">'+(lang==="ar"?"لو فاتك يوم، السلسلة تبدأ من اليوم الأول مجددًا.":"Missing a UTC day resets the streak to day one.")+'</p>';
+ }catch(e){if(host)host.innerHTML='<b>'+(lang==="ar"?"تعذر تحميل مكافأة الدخول":"Could not load login reward")+'</b>'}
+}
+
 function objectivesMarkup(){return '<section class="card" id="objective-panel"><b>📜 '+(lang==="ar"?"المهام والإنجازات":"Missions & achievements")+'</b><p class="small">'+(lang==="ar"?"تحميل المهام...":"Loading objectives...")+'</p></section>'}
 async function loadObjectives(){
  const host=$("#objective-panel");if(!host)return;
@@ -84,8 +96,8 @@ async function loadArenaRanking(){
   host.innerHTML='<div class="row"><b>🏆 '+(lang==="ar"?"الموسم الحالي":"Current season")+' · '+htmlSafe(season.key||"—")+'</b><span class="small">'+(lang==="ar"?"متبقي "+(season.daysLeft??"—")+" يوم":(season.daysLeft??"—")+" days left")+'</span></div><div class="row"><b>'+(lang==="ar"?"نقاطك الموسمية":"Your season points")+' · '+mine.seasonPoints+' ⭐</b><b>#'+mine.seasonRank+'</b></div>'+(seasonRows||'<p class="small">'+(lang==="ar"?"لا توجد نقاط هذا الشهر بعد. اكسب من تحديات الساحة!":"No points this month yet. Win Arena battles!")+'</p>')+'<hr style="border:0;border-top:1px solid #8a5a2b55;margin:10px 0"><div class="row"><b>🏅 '+(lang==="ar"?"الترتيب الدائم":"All-time medals")+'</b><b>#'+mine.rank+' · '+mine.medals+' 🏅</b></div>'+(rows||'<p class="small">'+(lang==="ar"?"لا توجد ميداليات بعد. ابدأ تحدي الساحة!":"No medals yet. Start an Arena challenge!")+'</p>')+rewardMarkup+'<hr style="border:0;border-top:1px solid #8a5a2b55;margin:10px 0"><b>🎁 '+(lang==="ar"?"متجر الميداليات":"Medal shop")+'</b>';
  }catch(e){if(host)host.innerHTML='<b>'+(lang==="ar"?"تعذر تحميل الترتيب":"Could not load leaderboard")+'</b>'}
 }
-function island(){const m=S.monsters;if(!m.length)return`<div class="card">${t("empty")}</div>`+objectivesMarkup();
-return`<button class="big" data-a="collect" ${S.pending?"":"disabled"}>🪙 ${t("collect")} (+${S.pending})</button><div class="grid">`+m.map(x=>`<div class="card mon">${art(x.species_id)}<b>${nm(x.species_id)}</b> ${tag(x.species_id)}<div class="small">Lv ${x.level} · XP ${x.xp}</div><div class="bar"><i style="width:${x.satiety}%"></i></div><button class="s" data-a="feed" data-id="${x.id}">🍎 ${t("feed")}</button></div>`).join("")+"</div>"+objectivesMarkup()}
+function island(){const m=S.monsters;if(!m.length)return`<div class="card">${t("empty")}</div>`+loginMarkup()+objectivesMarkup();
+return`<button class="big" data-a="collect" ${S.pending?"":"disabled"}>🪙 ${t("collect")} (+${S.pending})</button><div class="grid">`+m.map(x=>`<div class="card mon">${art(x.species_id)}<b>${nm(x.species_id)}</b> ${tag(x.species_id)}<div class="small">Lv ${x.level} · XP ${x.xp}</div><div class="bar"><i style="width:${x.satiety}%"></i></div><button class="s" data-a="feed" data-id="${x.id}">🍎 ${t("feed")}</button></div>`).join("")+"</div>"+loginMarkup()+objectivesMarkup()}
 function hatch(){const now=sec();let h=S.eggs.map(e=>{const left=e.ready_at-now;return`<div class="card row"><span>🥚 ${e.egg_type}</span>${left<=0?`<button data-a="hatch" data-id="${e.id}">${t("hatch_b")}</button>`:`<b data-ready="${e.ready_at}">${fmt(left)}</b>`}</div>`}).join("");
 h+=Object.entries(D.eggs).map(([k,e])=>`<div class="card"><div class="row"><b>🥚 ${k}</b><button class="s" data-a="buy" data-k="${k}">${t("buy")} ${e.gold?"🪙"+e.gold:"💎"+e.gems}</button></div><div class="small">${t("odds")}: ${Object.entries(e.odds).map(([r,bp])=>r+" "+bp/100+"%").join(" · ")}</div></div>`).join("");return h}
 const fmt=s=>s>=3600?Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
@@ -106,6 +118,7 @@ else if(a==="start"||a==="start-arena"||a==="start-arena3"){const ids=S.monsters
 else if(a==="arena-buy"){const r=await act("arena/shop/buy",{reward:b.dataset.reward});toast(lang==="ar"?"تم استبدال الميداليات بنجاح":"Medals redeemed successfully")}
 else if(a==="arena-season-claim"){const r=await act("arena/season/claim",{});toast(lang==="ar"?"استلمت جائزة الموسم بنجاح":"Season reward claimed");}
 else if(a==="objective-claim"){await act("objective/claim",{type:b.dataset.type,id:b.dataset.id});toast(lang==="ar"?"استلمت المكافأة!":"Reward claimed!");}
+else if(a==="login-claim"){await act("login/claim",{});toast(lang==="ar"?"استلمت مكافأة اليوم!":"Daily reward claimed!");}
 else if(a==="move"){const r=await act("battle/act",{battleId:B.battleId,action:b.dataset.m});lastLog=r.log;B={...r,battleId:B.battleId}}
 await refresh()}catch(e){await refresh().catch(()=>{})}});
 setInterval(()=>{document.querySelectorAll("[data-ready]").forEach(e=>{const l=+e.dataset.ready-sec();if(l<=0)refresh();else e.textContent=fmt(l)})},1000);
