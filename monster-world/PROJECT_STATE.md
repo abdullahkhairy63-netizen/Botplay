@@ -118,6 +118,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Expedition discoveries now receive deterministic server-generated visual phenotypes derived from their private run seed and genes: body/head proportions, wing span, tail length, dorsal spike count, elemental palette, and pattern descriptor.
 - Phenotype JSON is persisted on each monster and returned in the discovery result. The Babylon renderer applies bounded visual variations without changing combat stats or trusting client input.
 - Added an additive database migration and tests for deterministic generation, bounds, seed distinction, and persisted discovery phenotype.
+- GitHub Actions run #205 (2026-12-28): SUCCESS — browser JavaScript syntax check and the complete server test suite, including persisted expedition phenotypes and the new deterministic phenotype test.
 - This is the first individual-creature visual genome slice. Parental inheritance, mutation breeding, extra appendage geometry, and a genuinely new combat species catalog remain follow-up work.
 - Feature branch only: no production migration, deployment, merge, or Telegram Android device test.
 
