@@ -79,6 +79,8 @@ export async function atomicWith(db, userId, key, response, stmts, now) {
     if (m.includes("arena_season_claims")) throw new GameError("season_reward_claimed");
     if (m.includes("objective_claims")) throw new GameError("objective_already_claimed");
     if (m.includes("login_claims")) throw new GameError("login_already_claimed");
+    if (m.includes("exploration_claims")) throw new GameError("expedition_claimed");
+    if (m.includes("uq_exploration_active_user") || m.includes("exploration_runs.user_id")) throw new GameError("expedition_active");
     if (m.includes("evolution_log") || m.includes("ascend_log") || m.includes("claims")) throw new GameError("conflict");
     if (m.includes("training_jobs")) throw new GameError("training_slots_full");
     if (m.includes("construction_jobs.slot") && false) throw new GameError("x");
