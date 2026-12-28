@@ -9,6 +9,11 @@
   featureNav.className="mw-feature-nav";featureNav.hidden=true;
   featureNav.setAttribute("aria-label","Game features");
   main.parentNode.insertBefore(featureNav,main);
+
+  const style=document.createElement("style");
+  style.textContent=".mw-cosmos canvas{display:block;width:100%;height:auto;aspect-ratio:16/7;margin:10px 0;border-radius:10px;background:#07121d;border:1px solid #ffffff22}.mw-life{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 0;border-bottom:1px solid #ffffff20}.mw-life span{font-size:12px;opacity:.8}.mw-life small{grid-column:1/-1;opacity:.7}";
+  document.head.appendChild(style);
+
   tabs.forEach(([id,ar,en])=>{const b=document.createElement("button");b.dataset.featureTab=id;b.textContent=window.MW?.getLang?.()==="en"?en:ar;featureNav.appendChild(b)});
   let active="monsters", island=null, jobs=[], selectedPlacementId=null, worldIndex=0, world=null;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
