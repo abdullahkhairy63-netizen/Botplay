@@ -60,7 +60,7 @@ export default {
       const H = {
         "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t), "training/jobs": async () => ({ jobs: (await env.DB.prepare("SELECT j.id,j.ends_at,j.xp,j.done,m.species_id FROM training_jobs j JOIN monsters m ON m.id=j.monster_id WHERE j.user_id=? ORDER BY j.ends_at DESC LIMIT 20").bind(uid).all()).results }),
         "egg/buy": () => g.buyEgg(uid, { ...body, key }, t), "egg/hatch": () => g.hatch(uid, { ...body, key }, t), "collect": () => g.collectIncome(uid, { key }, t), "feed": () => g.feed(uid, { ...body, key }, t),
-        "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t),
+        "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t), "battle/history": () => g.battleHistory(uid),
         "arena/leaderboard": () => g.arenaLeaderboard(uid,t), "objectives": () => g.objectiveBoard(uid,t), "objective/claim": () => g.claimObjective(uid,{...body,key},t),
         "login/status": () => g.loginStatus(uid,t), "login/claim": () => g.claimLogin(uid,{key},t), "arena/shop/buy": () => g.buyArenaReward(uid, { ...body, key }, t), "arena/season/claim": () => g.claimArenaSeasonReward(uid, { ...body, key }, t),
         "farm/plant": () => isl.plant(uid, { ...body, key }, t), "farm/harvest": () => isl.harvest(uid, { key }, t), "island/upgrade": () => isl.upgrade(uid, { ...body, key }, t),
