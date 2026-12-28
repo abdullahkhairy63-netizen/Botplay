@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { d1Shim } from "./d1shim.mjs";
 import { createGame } from "../src/service.js";
-import { EGGS, rngFrom, rollBp, newBattle, step, makeUnit } from "../src/engine.js";
+import { EGGS, rngFrom, rollBp, newBattle, step, makeUnit, teamSynergy } from "../src/engine.js";
 
 const root = new URL("../../", import.meta.url);
 const species = JSON.parse(readFileSync(new URL("data/species.json", root))).species;
@@ -188,6 +188,41 @@ await test("engine determinism: same seed + same choices = identical battle", ()
   const mk = () => { const sp = species.find(s => s.id === "emberpup"), en = species.find(s => s.id === "pebbleroo"), m = { id: "x", level: 5, stage: 1, gene_vigor: 10, gene_might: 20, gene_guard: 5, gene_swift: 25 };
     return newBattle("seed-1", [makeUnit(sp, m, abilities)], [makeUnit(en, { ...m, id: "y" }, abilities)]); };
   const a = mk(), b = mk(); while (!a.over) { step(a, "attack"); step(b, "attack"); } assert.deepEqual(a, b);
+});
+
+
+await test("battle status effects: stun skips a turn, poison ticks, and shields absorb incoming damage", () => {
+  const mk=(id,el,spd,abil=[])=>({id,name:id,el,spd,atk:40,def:10,hp:100,maxhp:100,abil,cd:{},shield:0,burn:0,statuses:{poison:0,stun:0,freeze:0,defDown:0,atkUp:0,defUp:0}});
+  const p=mk("p","Electric",999,[{id:"shock",en:"Shock",el:"Electric",power:100,cd:0,effect:"stun:100"}]),enemy=mk("e","Nature",1);
+  const b=newBattle("status-stun",[p],[enemy]);const log=step(b,"shock");
+  assert.ok(log.some(x=>x.status==="stunned"));assert.ok(enemy.hp<100);
+  const poisoner=mk("poisoner","Nature",999,[{id:"venom",en:"Venom",el:"Nature",power:80,cd:0,effect:"poison:1_stack"}]);
+  const target=mk("target","Fire",1),pb=newBattle("status-poison",[poisoner],[target]);
+  const before=target.hp;step(pb,"venom");assert.equal(target.statuses.poison,2);assert.ok(target.hp<before);
+  const shield=mk("shield","Water",999,[{id:"ward",en:"Ward",el:"Water",power:0,cd:0,effect:"shield_self:20pct_maxhp"}]);
+  const attacker=mk("attacker","Fire",1);const sb=newBattle("status-shield",[shield],[attacker]);
+  const hp=shield.hp;step(sb,"ward");assert.ok(shield.hp>hp-40);assert.equal(shield.shield,0);
+});
+await test("team synergy scales with distinct elements and remains deterministic",()=>{
+  const mk=(id,el)=>({id,name:id,el,spd:10,atk:100,def:100,hp:100,maxhp:100,abil:[],cd:{},shield:0,statuses:{}});
+  const two=[mk("a","Fire"),mk("b","Water")],three=[mk("a","Fire"),mk("b","Water"),mk("c","Nature")];
+  assert.deepEqual(teamSynergy(two),{tier:"balanced",elements:["Fire","Water"],attackBonus:0.04,defenseBonus:0.02});
+  const battle=newBattle("synergy",three,[mk("x","Earth")]);
+  assert.equal(battle.synergy.tier,"prismatic");assert.equal(battle.player[0].atk,107);assert.equal(battle.player[0].def,105);
+});
+await test("battle history returns only the authenticated player's latest battles",async()=>{
+ const {db,g}=await fresh();const {userId}=await g.createUser({telegramId:9901,name:"History"},T0);
+ await g.hatch(userId,{eggId:(await g.state(userId,T0)).eggs[0].id,key:k()},T0);
+ const monster=(await g.state(userId,T0)).monsters[0];const battle=await g.startBattle(userId,{team:[monster.id],key:k()},T0);
+ const row=await db.prepare("SELECT state FROM battles WHERE id=?").bind(battle.battleId).first();
+ const state=JSON.parse(row.state);state.player[0].spd=999;state.enemy[0].hp=1;state.enemy[0].maxhp=1;
+ await db.prepare("UPDATE battles SET state=? WHERE id=?").bind(JSON.stringify(state),battle.battleId).run();
+ await g.battleAct(userId,{battleId:battle.battleId,action:"attack",key:k()},T0+1);
+ const history=await g.battleHistory(userId);assert.equal(history.battles.length,1);
+ assert.equal(history.battles[0].id,battle.battleId);assert.equal(history.battles[0].winner,"player");
+ assert.equal(history.battles[0].player[0].name,species.find(x=>x.id===monster.species_id).en);
+ const other=(await g.createUser({telegramId:9902,name:"Other"},T0)).userId;
+ assert.equal((await g.battleHistory(other)).battles.length,0);
 });
 
 await test("arena: requires Arena building, costs gold not wild energy, and pays arena medal rewards", async () => {
