@@ -266,6 +266,15 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return atomic(userId, key, { battleId: bid, ...view(state) }, st, now);
     },
 
+    async battleHistory(userId, limit = 15) {
+      const rows = await db.prepare("SELECT id,mode,status,state,turn,created_at FROM battles WHERE attacker_id=? ORDER BY created_at DESC LIMIT ?").bind(userId,Math.max(1,Math.min(30,limit))).all();
+      return { battles: rows.results.map(row => {
+        let state = {}; try { state = JSON.parse(row.state); } catch {}
+        return { id:row.id,mode:row.mode,status:row.status,turn:row.turn,createdAt:row.created_at,winner:state.winner||null,
+          player:(state.player||[]).map(u=>({name:u.name,el:u.el})),enemy:(state.enemy||[]).map(u=>({name:u.name,el:u.el})),synergy:state.synergy||null };
+      }) };
+    },
+
     async arenaLeaderboard(userId, now = Math.floor(Date.now() / 1000)) {
       const season = arenaSeason(now);
       const previous = arenaSeason(season.startsAt - 1);
@@ -354,5 +363,5 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
     },
   };
 }
-export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id) })),
-  enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el })), active: { player: s.pi, enemy: s.ei } });
+export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id), statuses: Object.entries(u.statuses || {}).filter(([,v]) => v > 0).map(([k]) => k), shield: u.shield || 0 })),
+  enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el })), active: { player: s.pi, enemy: s.ei }, synergy: s.synergy || null });
