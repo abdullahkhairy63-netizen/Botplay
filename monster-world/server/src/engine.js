@@ -58,23 +58,61 @@ export const FOOD_GAIN = { fav: 10, neutral: 5, dis: 2.5 };
 export function makeUnit(sp, m, abilities) {
   const s = stats(sp, m);
   return { id: m.id, sp: sp.id, el: sp.el, name: sp.en, level: m.level, hp: s.hp, maxhp: s.hp, atk: Math.floor(s.atk * (m.personality === "brave" ? 1.1 : 1)), def: Math.floor(s.def * (m.personality === "sturdy" ? 1.1 : 1)), spd: s.spd,
-    abil: sp.ab.map(n => abilities.find(a => a.en === n)).filter(Boolean), cd: {}, burn: 0 };
+    abil: sp.ab.map(n => abilities.find(a => a.en === n)).filter(Boolean), cd: {}, burn: 0, shield: 0, statuses: { poison: 0, stun: 0, freeze: 0, defDown: 0, atkUp: 0, defUp: 0 } };
 }
-export function newBattle(seed, player, enemy) { return { seed, turn: 0, player, enemy, pi: 0, ei: 0, over: false, winner: null, log: [] }; }
+export function teamSynergy(team) {
+  const elements = [...new Set(team.map(u => u.el))];
+  if (elements.length >= 3) return { tier: "prismatic", elements, attackBonus: 0.07, defenseBonus: 0.05 };
+  if (elements.length === 2) return { tier: "balanced", elements, attackBonus: 0.04, defenseBonus: 0.02 };
+  return { tier: "focused", elements, attackBonus: 0, defenseBonus: 0 };
+}
+export function newBattle(seed, player, enemy) {
+  const synergy = teamSynergy(player);
+  for (const u of player) { u.atk = Math.floor(u.atk * (1 + synergy.attackBonus)); u.def = Math.floor(u.def * (1 + synergy.defenseBonus)); }
+  return { seed, turn: 0, player, enemy, pi: 0, ei: 0, over: false, winner: null, log: [], synergy };
+}
 const alive = u => u.hp > 0;
 function hit(att, def, power, rng, ab) {
   const em = elemMult(att.el, def.el), stab = ab && ab.el === att.el ? 1.2 : 1, crit = rng() < 0.08 ? 1.5 : 1;
-  const dmg = Math.max(1, Math.floor(att.atk * (power/100) * (100/(100+def.def)) * em * stab * crit * (0.95 + rng()*0.1)));
-  def.hp = Math.max(0, def.hp - dmg); return { dmg, em, crit: crit > 1 };
+  const atk = att.atk * (att.statuses?.atkUp ? 1.2 : 1);
+  const defense = def.def * (def.statuses?.defDown ? 0.7 : def.statuses?.defUp ? 1.2 : 1);
+  const raw = Math.max(1, Math.floor(atk * (power/100) * (100/(100+defense)) * em * stab * crit * (0.95 + rng()*0.1)));
+  const absorbed = Math.min(def.shield || 0, raw);
+  if (def.shield) def.shield = Math.max(0, def.shield - absorbed);
+  const dmg = raw - absorbed; def.hp = Math.max(0, def.hp - dmg);
+  return { dmg, absorbed, em, crit: crit > 1 };
 }
-export function usable(u) { return u.abil.filter(a => (a.power > 0 || a.effect.startsWith("heal_self")) && !u.cd[a.id]); }
+export function usable(u) { return u.abil.filter(a => (a.power > 0 || !!a.effect) && !u.cd[a.id]); }
 function act(att, def, who, choice, rng, log) {
   if (!alive(att) || !alive(def)) return;
+  if (att.statuses?.stun > 0 || att.statuses?.freeze > 0) {
+    const status = att.statuses.stun > 0 ? "stunned" : "frozen";
+    if (att.statuses.stun > 0) att.statuses.stun--;
+    if (att.statuses.freeze > 0) att.statuses.freeze--;
+    log.push({ who, status }); return;
+  }
   const a = choice && choice !== "attack" ? att.abil.find(x => x.id === choice) : null;
   if (a && !usable(att).includes(a)) throw new Error("ability_unavailable");
-  if (a && a.power === 0) { const pct = parseInt(a.effect.split(":")[1]); att.hp = Math.min(att.maxhp, att.hp + Math.floor(att.maxhp*pct/100)); att.cd[a.id] = a.cd + 1; log.push({ who, move: a.en, heal: true }); return; }
+  if (a && a.power === 0) {
+    const heal = a.effect.match(/heal_self:(\d+)/), shield = a.effect.match(/shield_self:(\d+)pct_maxhp/);
+    const atkUp = a.effect.match(/atk_up_self:(\d+):(\d+)/), defUp = a.effect.match(/def_up_self:(\d+):(\d+)/);
+    if (heal) att.hp = Math.min(att.maxhp, att.hp + Math.floor(att.maxhp * +heal[1] / 100));
+    if (shield) att.shield = (att.shield || 0) + Math.floor(att.maxhp * +shield[1] / 100);
+    if (atkUp) att.statuses.atkUp = +atkUp[2];
+    if (defUp) att.statuses.defUp = +defUp[2];
+    att.cd[a.id] = a.cd + 1;
+    log.push({ who, move: a.en, heal: !!heal, shield: shield ? Math.floor(att.maxhp * +shield[1] / 100) : 0, buff: !!(atkUp || defUp) }); return;
+  }
   const r = hit(att, def, a ? a.power : 100, rng, a);
-  if (a) { att.cd[a.id] = a.cd + 1; const b = a.effect.match(/burn:(\d+)/); if (b && alive(def) && rng()*100 < +b[1]) def.burn = 3; const l = a.effect.match(/lifesteal:(\d+)/); if (l) att.hp = Math.min(att.maxhp, att.hp + Math.floor(r.dmg*l[1]/100)); }
+  if (a) {
+    att.cd[a.id] = a.cd + 1;
+    const burn = a.effect.match(/burn:(\d+)/); if (burn && alive(def) && rng()*100 < +burn[1]) def.burn = 3;
+    const poison = a.effect.match(/poison:(\d+)_stack/); if (poison && alive(def)) def.statuses.poison = Math.min(3,(def.statuses.poison||0)+ +poison[1]*3);
+    const stun = a.effect.match(/stun:(\d+)/); if (stun && alive(def) && rng()*100 < +stun[1]) def.statuses.stun = 1;
+    const freeze = a.effect.match(/freeze:(\d+)/); if (freeze && alive(def) && rng()*100 < +freeze[1]) def.statuses.freeze = 1;
+    const defDown = a.effect.match(/def_down:(\d+):(\d+)/); if (defDown && alive(def)) def.statuses.defDown = +defDown[2];
+    const life = a.effect.match(/lifesteal:(\d+)/); if (life) att.hp = Math.min(att.maxhp,att.hp+Math.floor(r.dmg*+life[1]/100));
+  }
   log.push({ who, move: a ? a.en : "attack", ...r });
 }
 export function step(b, choice) { // advances ONE round; pure given (state, choice)
@@ -84,7 +122,12 @@ export function step(b, choice) { // advances ONE round; pure given (state, choi
   const pf = p.spd > e.spd || (p.spd === e.spd && rng() < 0.5);
   const seq = pf ? [["p",p,e,choice],["e",e,p,ec]] : [["e",e,p,ec],["p",p,e,choice]];
   for (const [w, a, d, c] of seq) act(a, d, w, c, rng, log);
-  for (const u of [p, e]) { if (alive(u) && u.burn > 0) { u.hp = Math.max(0, u.hp - Math.max(1, Math.floor(u.maxhp*0.05))); u.burn--; log.push({ who: u === p ? "p" : "e", burn: true }); } for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--; }
+  for (const u of [p, e]) {
+    if (alive(u) && u.burn > 0) { u.hp = Math.max(0,u.hp-Math.max(1,Math.floor(u.maxhp*0.05)));u.burn--;log.push({who:u===p?"p":"e",burn:true}); }
+    if (alive(u) && u.statuses?.poison > 0) { u.hp=Math.max(0,u.hp-Math.max(1,Math.floor(u.maxhp*0.03)));u.statuses.poison--;log.push({who:u===p?"p":"e",poison:true}); }
+    for (const k of ["defDown","atkUp","defUp"]) if (u.statuses?.[k] > 0) u.statuses[k]--;
+    for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
+  }
   if (!alive(b.player[b.pi])) { const n = b.player.findIndex(alive); if (n >= 0) b.pi = n; }
   if (!alive(b.enemy[b.ei])) { const n = b.enemy.findIndex(alive); if (n >= 0) b.ei = n; }
   b.turn++; b.log.push(...log);
