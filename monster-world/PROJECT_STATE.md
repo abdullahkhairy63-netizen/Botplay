@@ -89,4 +89,4 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added server-computed team synergies: two distinct elements grant +4% attack/+2% defense; three or more distinct elements grant +7% attack/+5% defense. Bonuses are stored in the battle snapshot and cannot be client-forged.
 - Added an authenticated battle history endpoint using existing battle records; it returns only the caller's latest 15 battles. No database migration required.
 - Added deterministic tests for stun, poison, shield absorption, synergy scaling, and battle history ownership/results.
-- GitHub Actions verification pending. No production deploy; Telegram Android WebView testing remains pending.
+- Engine syntax correction committed after the initial failing CI attempts; a fresh full CI run is required to verify the corrected commit. Earlier failures were caused by a literal escaped newline in the speed-ordering statement, now replaced with a real line break. No production deploy; Telegram Android WebView testing remains pending.
