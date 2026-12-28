@@ -1,6 +1,7 @@
 // Server-authoritative expeditions across deterministic procedural worlds.
 import { GameError, atomicWith } from "./service.js";
 import { randSeed, rngFrom, rollGenes, PERSONALITIES } from "./engine.js";
+import { generatePhenotype } from "./phenotype.js";
 
 const uid=()=>crypto.randomUUID();
 export const EXPEDITION_ZONES=[
@@ -86,7 +87,8 @@ export function createExploration(db,{species}){
       const monsterId=discovered?uid():null;
       const genes=discovered?rollGenes(rngFrom(run.seed+":genes")):null;
       const personality=discovered?PERSONALITIES[Math.floor(rngFrom(run.seed+":personality")()*PERSONALITIES.length)]:null;
-      const result={runId,zoneId:zone.id,reward:outcome.reward,discovered:discovered?{monsterId,speciesId:discovered.id,name:discovered.en,nameAr:discovered.ar,rarity:discovered.r,element:discovered.el}:null};
+      const phenotype=discovered?generatePhenotype(run.seed+":phenotype",genes,discovered.el):null;
+      const result={runId,zoneId:zone.id,reward:outcome.reward,discovered:discovered?{monsterId,speciesId:discovered.id,name:discovered.en,nameAr:discovered.ar,rarity:discovered.r,element:discovered.el,phenotype}:null};
       const statements=[
         db.prepare("INSERT INTO exploration_claims (run_id,user_id,claimed_at) VALUES (?,?,?)").bind(runId,userId,now),
         db.prepare("UPDATE exploration_runs SET status='claimed',claimed_at=?,result_json=? WHERE id=? AND user_id=? AND status='active'").bind(now,JSON.stringify(result),runId,userId),
@@ -95,8 +97,8 @@ export function createExploration(db,{species}){
       ];
       for(const [type,amount] of Object.entries(outcome.reward))if(amount>0){statements.push(credit(db,userId,type,amount),ledger(db,userId,type,amount,"expedition_reward",runId,now));}
       if(discovered){
-        statements.push(db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-          .bind(monsterId,userId,discovered.id,genes.vigor,genes.might,genes.guard,genes.swift,now,"expedition",now,now,personality,Math.floor(rngFrom(run.seed+":hue")()*61)-30,0));
+        statements.push(db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny,phenotype_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(monsterId,userId,discovered.id,genes.vigor,genes.might,genes.guard,genes.swift,now,"expedition",now,now,personality,Math.floor(rngFrom(run.seed+":hue")()*61)-30,0,JSON.stringify(phenotype)));
       }
       return atomic(userId,key,result,statements,now);
     }
