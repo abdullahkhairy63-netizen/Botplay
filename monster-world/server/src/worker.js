@@ -12,6 +12,7 @@ import { createProgression } from "./progression.js";
 import { createGame, GameError } from "./service.js";
 import { createIsland } from "./island.js";
 import { EGGS } from "./engine.js";
+import { generateWorld } from "./procedural.js";
 
 const DATA = buildData({ species: species.species, abilities: abilities.abilities, crops: crops.crops, buildingLevels: buildingLevels.building_levels, hybrids, evolutions: evolutions.evolutions, unlocks: unlocks.unlocks, decorations: decorations.decorations });
 const enc = new TextEncoder(), now = () => Math.floor(Date.now() / 1000);
@@ -58,6 +59,7 @@ export default {
       else if (!memLimit((req.method === "POST" ? "w:" : "r:") + uid, req.method === "POST" ? 40 : 120, t)) throw new GameError("rate_limited");
       const key = req.headers.get("idempotency-key");
       const H = {
+        "cosmos": () => generateWorld(uid, Number(url.searchParams.get("index") || 0)),
         "state": () => g.state(uid, t).then(async st => ({ ...st, pending: await g.pendingIncome(uid, t) })), "island": () => isl.view(uid, t), "training/jobs": async () => ({ jobs: (await env.DB.prepare("SELECT j.id,j.ends_at,j.xp,j.done,m.species_id FROM training_jobs j JOIN monsters m ON m.id=j.monster_id WHERE j.user_id=? ORDER BY j.ends_at DESC LIMIT 20").bind(uid).all()).results }),
         "egg/buy": () => g.buyEgg(uid, { ...body, key }, t), "egg/hatch": () => g.hatch(uid, { ...body, key }, t), "collect": () => g.collectIncome(uid, { key }, t), "feed": () => g.feed(uid, { ...body, key }, t),
         "battle/start": () => g.startBattle(uid, { ...body, key }, t), "battle/act": () => g.battleAct(uid, { ...body, key }, t), "battle/history": () => g.battleHistory(uid),
