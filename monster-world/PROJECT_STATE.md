@@ -25,6 +25,15 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Still no GLB production art, offline engine bundle, direct touch-drag editor, or Telegram Android device performance verification.
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
+
+## Procedural cosmos prototype (2026-12-28)
+- Added a deterministic world generator using seeded fractal Brownian motion (multi-octave value noise), domain warping, ridged terrain, latitude/temperature, and moisture-based biome classification.
+- Each world is addressed by a 32-bit index (4,294,967,296 possible addresses) combined with the authenticated player's seed. The server generates a compact 64×28 terrain/biome map on demand; no giant planet maps are stored in D1.
+- Procedurally generated planet metadata includes radius, gravity, moons, rings, atmosphere, climate, dominant biomes, and three lifeform concepts with morphology, rarity, elemental affinity, appendages, and bioluminescence.
+- Added authenticated GET /api/cosmos?index=N and a bilingual Cosmos feature tab with a rendered terrain map and previous/next world navigation.
+- Added deterministic/bounds/population tests in server/test/procedural.mjs and included them in the server test command.
+- This is the first visual/procedural exploration slice. Persistent expeditions, resource rewards, collectible monster discovery, and full 3D planet surface generation remain planned follow-up work; no production database migration or deployment was performed.
+
 ## Verification
 - GitHub Actions run #140 (2026-12-28): SUCCESS — browser JavaScript syntax check and complete server test suite.
 - GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
