@@ -134,13 +134,15 @@ export function step(b, choice) { // advances ONE round; pure given (state, choi
   if (b.over) throw new Error("battle_over");
   const rng = rngFrom(b.seed + ":" + b.turn), p = b.player[b.pi], e = b.enemy[b.ei], log = [];
   const ready = usable(e); const ec = ready.length && rng() < 0.4 ? ready[Math.floor(rng()*ready.length)].id : "attack";
-  const ps=p.spd*(p.statuses?.spdUp?1.2:1),es=e.spd*(e.statuses?.spdUp?1.2:1);\n  const pf=ps>es||(ps===es&&rng()<0.5);
+  const ps=p.spd*(p.statuses?.spdUp?1.2:1),es=e.spd*(e.statuses?.spdUp?1.2:1);
+  const pf=ps>es||(ps===es&&rng()<0.5);
   const seq = pf ? [["p",p,e,choice],["e",e,p,ec]] : [["e",e,p,ec],["p",p,e,choice]];
   for (const [w, a, d, c] of seq) act(a,d,w,c,rng,log,w==="p"?b.player:b.enemy);
   for (const u of [p, e]) {
     if (alive(u) && u.burn > 0) { u.hp = Math.max(0,u.hp-Math.max(1,Math.floor(u.maxhp*0.05)));u.burn--;log.push({who:u===p?"p":"e",burn:true}); }
     if (alive(u) && u.statuses?.poison > 0) { u.hp=Math.max(0,u.hp-Math.max(1,Math.floor(u.maxhp*0.03)));u.statuses.poison--;log.push({who:u===p?"p":"e",poison:true}); }
-    if (alive(u) && u.statuses?.regen > 0) { u.hp=Math.min(u.maxhp,u.hp+Math.max(1,Math.floor(u.maxhp*(u.statuses.regenPct||3)/100)));u.statuses.regen--;log.push({who:u===p?"p":"e",regen:true}); }\n    for (const k of ["defDown","atkUp","defUp","spdUp"]) if (u.statuses?.[k] > 0) u.statuses[k]--;
+    if (alive(u) && u.statuses?.regen > 0) { u.hp=Math.min(u.maxhp,u.hp+Math.max(1,Math.floor(u.maxhp*(u.statuses.regenPct||3)/100)));u.statuses.regen--;log.push({who:u===p?"p":"e",regen:true}); }
+    for (const k of ["defDown","atkUp","defUp","spdUp"]) if (u.statuses?.[k] > 0) u.statuses[k]--;
     for (const k in u.cd) if (u.cd[k] > 0) u.cd[k]--;
   }
   if (!alive(b.player[b.pi])) { const n = b.player.findIndex(alive); if (n >= 0) b.pi = n; }
