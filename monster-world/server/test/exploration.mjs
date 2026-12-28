@@ -46,4 +46,3 @@ console.log("PASS - expedition claim pays deterministic server rewards and relea
 console.log("PASS - expedition board returns history and no active run after claim");
 console.log("PASS - expedition reward generation is deterministic from its server seed");
 console.log("PASS - discovered monsters receive persisted procedural phenotypes");
-console.log("PASS - discovered monsters receive persisted procedural phenotypes");
