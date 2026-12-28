@@ -363,5 +363,5 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
     },
   };
 }
-export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id), statuses: [...Object.entries(u.statuses || {}).filter(([,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })),
+export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id), statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })),
   enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })), active: { player: s.pi, enemy: s.ei }, synergy: s.synergy || null });
