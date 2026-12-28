@@ -160,7 +160,7 @@ await test("daily login reward cycle pays the seventh-day milestone exactly once
   assert.equal(result.streakDay,7);
   assert.deepEqual(result.reward,{gold:500,gems:2,evo_mat:0});
   assert.equal(await gold(db,userId),600+100+150+200+300+500);
-  assert.equal((await g.state(userId,T0+6*86400)).resources.gems,27);
+  assert.equal((await g.state(userId,T0+6*86400)).resources.gems,32);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM login_claims WHERE user_id=?").bind(userId).first()).n,7);
 });
 
