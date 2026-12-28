@@ -85,7 +85,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 
 ## Tactical 3v3 combat (feature branch, 2026-12-28)
 - Expanded the pure deterministic battle engine with burn, poison damage-over-time, stun/freeze turn denial, defense reduction, attack/defense buffs, and self-shields that absorb damage.
-- Ability availability includes supported non-damaging abilities; status and shield state are returned to the client for battle HUD display.
+- Ability availability is restricted to implemented support effects; team heals, shields, cleanses, regeneration, and combat buffs apply to living allies. Status and shield state are returned for both active fighters in the battle HUD.
 - Added server-computed team synergies: two distinct elements grant +4% attack/+2% defense; three or more distinct elements grant +7% attack/+5% defense. Bonuses are stored in the battle snapshot and cannot be client-forged.
 - Added an authenticated battle history endpoint using existing battle records; it returns only the caller's latest 15 battles. No database migration required.
 - Added deterministic tests for stun, poison, shield absorption, synergy scaling, and battle history ownership/results.
