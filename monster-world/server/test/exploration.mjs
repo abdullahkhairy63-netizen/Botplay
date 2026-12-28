@@ -20,9 +20,13 @@ const secondMonsterId="expedition-test-monster-2";
 await db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts) VALUES (?,?,?,15,15,15,15,?,'test',?,?)").bind(secondMonsterId,userId,"pebbleroo",now,now,now).run();
 assert.equal(await (async()=>{try{await exp.claim(userId,{runId:started.runId,key:key()},now+179);return "no-error"}catch(e){return e.code}})(),"not_ready");
 assert.equal(await (async()=>{try{await exp.start(userId,{zoneId:"verdant_basin",monsterId:secondMonsterId,worldIndex:42,key:key()},now);return "no-error"}catch(e){return e.code}})(),"expedition_active");
+let discoverySeed=null;
+for(let i=0;i<2000&&!discoverySeed;i++){const candidate="discovery-seed-"+i;if(expeditionOutcome({seed:candidate},EXPEDITION_ZONES[0],speciesData.species,new Set(["emberpup","pebbleroo"])).discovered)discoverySeed=candidate;}
+assert.ok(discoverySeed,"test must find a deterministic seed that yields a new species");
+await db.prepare("UPDATE exploration_runs SET seed=? WHERE id=?").bind(discoverySeed,started.runId).run();
 const beforeGold=(await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount;
 const claimed=await exp.claim(userId,{runId:started.runId,key:key()},now+180);
-assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);
+assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);\nassert.ok(claimed.discovered&&claimed.discovered.speciesId);\nassert.ok(await db.prepare("SELECT 1 FROM monsters WHERE owner_id=? AND species_id=?").bind(userId,claimed.discovered.speciesId).first());
 assert.equal((await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount,beforeGold+claimed.reward.gold);
 assert.equal((await db.prepare("SELECT state FROM monsters WHERE id=?").bind(monsterId).first()).state,"idle");
 assert.equal((await db.prepare("SELECT status FROM exploration_runs WHERE id=?").bind(started.runId).first()).status,"claimed");
