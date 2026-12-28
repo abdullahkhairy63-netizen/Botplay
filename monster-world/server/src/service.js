@@ -33,6 +33,18 @@ const OBJECTIVES = {
     {id:"arena_10",event:"arena_win",title:"بطل الساحة",titleEn:"Arena champion",target:10,reward:{gold:1000,arena_medal:5}},
   ],
 };
+
+const LOGIN_REWARDS = [
+  { day: 1, gold: 100, gems: 0, evo_mat: 0 },
+  { day: 2, gold: 150, gems: 0, evo_mat: 0 },
+  { day: 3, gold: 200, gems: 0, evo_mat: 0 },
+  { day: 4, gold: 0, gems: 5, evo_mat: 0 },
+  { day: 5, gold: 300, gems: 0, evo_mat: 0 },
+  { day: 6, gold: 0, gems: 0, evo_mat: 1 },
+  { day: 7, gold: 500, gems: 2, evo_mat: 0 },
+];
+const utcDay = now => new Date(now * 1000).toISOString().slice(0, 10);
+
 const objectivePeriods = now => {
   const d = new Date(now * 1000), day = d.toISOString().slice(0,10);
   const weekday = (d.getUTCDay() + 6) % 7, monday = new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-weekday)).toISOString().slice(0,10);
@@ -66,6 +78,7 @@ export async function atomicWith(db, userId, key, response, stmts, now) {
     if (m.includes("breed_guard")) throw new GameError("cooldown");
     if (m.includes("arena_season_claims")) throw new GameError("season_reward_claimed");
     if (m.includes("objective_claims")) throw new GameError("objective_already_claimed");
+    if (m.includes("login_claims")) throw new GameError("login_already_claimed");
     if (m.includes("evolution_log") || m.includes("ascend_log") || m.includes("claims")) throw new GameError("conflict");
     if (m.includes("training_jobs")) throw new GameError("training_slots_full");
     if (m.includes("construction_jobs.slot") && false) throw new GameError("x");
@@ -134,6 +147,42 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
         stmts.push(ledger(userId,resource,amount,"objective_reward",ref,now));
       }
       return atomic(userId,key,{type,id,period,reward},stmts,now);
+    },
+
+
+    async loginStatus(userId, now) {
+      const day = utcDay(now), yesterday = utcDay(now - 86400);
+      const [streak, claim] = await Promise.all([
+        db.prepare("SELECT last_claim_day,current_streak,best_streak,total_claims FROM login_streak WHERE user_id=?").bind(userId).first(),
+        db.prepare("SELECT streak_day,gold_reward,gems_reward,evo_mat_reward FROM login_claims WHERE user_id=? AND claim_day=?").bind(userId,day).first(),
+      ]);
+      const last = streak?.last_claim_day || null, claimedToday = !!claim;
+      const active = last === day || last === yesterday;
+      const currentStreak = active ? (streak?.current_streak || 0) : 0;
+      const nextStreakDay = claimedToday ? claim.streak_day : (last === yesterday ? (streak?.current_streak || 0) + 1 : 1);
+      const reward = LOGIN_REWARDS[(nextStreakDay - 1) % LOGIN_REWARDS.length];
+      return { day, lastClaimDay:last, currentStreak, bestStreak:streak?.best_streak || 0,
+        totalClaims:streak?.total_claims || 0, claimedToday, nextStreakDay,
+        reward:{gold:reward.gold,gems:reward.gems,evo_mat:reward.evo_mat}, cycle:LOGIN_REWARDS };
+    },
+    async claimLogin(userId, { key }, now) {
+      const day = utcDay(now), ref = "daily_login:" + userId + ":" + day;
+      const statements = [
+        db.prepare("INSERT INTO login_claims (user_id,claim_day,streak_day,gold_reward,gems_reward,evo_mat_reward,claimed_at) SELECT ?,?,v.streak_day,CASE ((v.streak_day-1)%7)+1 WHEN 1 THEN 100 WHEN 2 THEN 150 WHEN 3 THEN 200 WHEN 5 THEN 300 WHEN 7 THEN 500 ELSE 0 END,CASE ((v.streak_day-1)%7)+1 WHEN 4 THEN 5 WHEN 7 THEN 2 ELSE 0 END,CASE ((v.streak_day-1)%7)+1 WHEN 6 THEN 1 ELSE 0 END,? FROM (SELECT CASE WHEN s.last_claim_day=date(?, '-1 day') THEN s.current_streak+1 ELSE 1 END AS streak_day FROM (SELECT 1) seed LEFT JOIN login_streak s ON s.user_id=?) v").bind(userId,day,now,day,userId),
+        db.prepare("INSERT INTO login_streak (user_id,last_claim_day,current_streak,best_streak,total_claims,updated_at) SELECT user_id,claim_day,streak_day,streak_day,1,claimed_at FROM login_claims WHERE user_id=? AND claim_day=? ON CONFLICT(user_id) DO UPDATE SET last_claim_day=excluded.last_claim_day,current_streak=excluded.current_streak,best_streak=MAX(login_streak.best_streak,excluded.current_streak),total_claims=login_streak.total_claims+1,updated_at=excluded.updated_at").bind(userId,day),
+        db.prepare("INSERT INTO resources (user_id,type,amount) SELECT user_id,'gold',gold_reward FROM login_claims WHERE user_id=? AND claim_day=? AND gold_reward>0 ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId,day),
+        db.prepare("INSERT INTO resources (user_id,type,amount) SELECT user_id,'gems',gems_reward FROM login_claims WHERE user_id=? AND claim_day=? AND gems_reward>0 ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId,day),
+        db.prepare("INSERT INTO resources (user_id,type,amount) SELECT user_id,'evo_mat',evo_mat_reward FROM login_claims WHERE user_id=? AND claim_day=? AND evo_mat_reward>0 ON CONFLICT(user_id,type) DO UPDATE SET amount=amount+excluded.amount").bind(userId,day),
+        db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT user_id,'gold',gold_reward,'daily_login',?,claimed_at FROM login_claims WHERE user_id=? AND claim_day=? AND gold_reward>0").bind(ref,userId,day),
+        db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT user_id,'gems',gems_reward,'daily_login',?,claimed_at FROM login_claims WHERE user_id=? AND claim_day=? AND gems_reward>0").bind(ref,userId,day),
+        db.prepare("INSERT INTO ledger (user_id,type,delta,reason,ref_id,created_at) SELECT user_id,'evo_mat',evo_mat_reward,'daily_login',?,claimed_at FROM login_claims WHERE user_id=? AND claim_day=? AND evo_mat_reward>0").bind(ref,userId,day),
+      ];
+      const result = await atomic(userId,key,{claimDay:day},statements,now);
+      const claimDay = result.claimDay || day;
+      const claim = await db.prepare("SELECT claim_day,streak_day,gold_reward,gems_reward,evo_mat_reward,claimed_at FROM login_claims WHERE user_id=? AND claim_day=?").bind(userId,claimDay).first();
+      return { claimDay:claim.claim_day, streakDay:claim.streak_day,
+        reward:{gold:claim.gold_reward,gems:claim.gems_reward,evo_mat:claim.evo_mat_reward},
+        claimedAt:claim.claimed_at, replayed:!!result.replayed };
     },
 
     async state(userId, now) {
