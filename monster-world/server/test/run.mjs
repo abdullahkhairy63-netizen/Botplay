@@ -202,6 +202,9 @@ await test("battle status effects: stun skips a turn, poison ticks, and shields 
   const shield=mk("shield","Water",999,[{id:"ward",en:"Ward",el:"Water",power:0,cd:0,effect:"shield_self:20pct_maxhp"}]);
   const attacker=mk("attacker","Fire",1);const sb=newBattle("status-shield",[shield],[attacker]);
   const hp=shield.hp;step(sb,"ward");assert.ok(shield.hp>hp-40);assert.equal(shield.shield,0);
+  const teamWard=mk("teamWard","Earth",999,[{id:"team_ward",en:"Team Ward",el:"Earth",power:0,cd:0,effect:"shield_team:10pct_maxhp"}]);
+  const ally=mk("ally","Water",1),enemy2=mk("enemy2","Fire",1);
+  const tb=newBattle("team-shield",[teamWard,ally],[enemy2]);step(tb,"team_ward");assert.equal(teamWard.shield,10);assert.equal(ally.shield,10);
 });
 await test("team synergy scales with distinct elements and remains deterministic",()=>{
   const mk=(id,el)=>({id,name:id,el,spd:10,atk:100,def:100,hp:100,maxhp:100,abil:[],cd:{},shield:0,statuses:{}});
