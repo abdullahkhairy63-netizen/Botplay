@@ -16,8 +16,10 @@ const started=await exp.start(userId,{zoneId:"verdant_basin",monsterId,worldInde
 assert.equal(started.readyAt,now+180);
 assert.equal((await db.prepare("SELECT state FROM monsters WHERE id=?").bind(monsterId).first()).state,"expedition");
 assert.equal((await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='food_root'").bind(userId).first()).amount,18);
+const secondMonsterId="expedition-test-monster-2";
+await db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts) VALUES (?,?,?,15,15,15,15,?,'test',?,?)").bind(secondMonsterId,userId,"pebbleroo",now,now,now).run();
 assert.equal(await (async()=>{try{await exp.claim(userId,{runId:started.runId,key:key()},now+179);return "no-error"}catch(e){return e.code}})(),"not_ready");
-assert.equal(await (async()=>{try{await exp.start(userId,{zoneId:"verdant_basin",monsterId,worldIndex:42,key:key()},now);return "no-error"}catch(e){return e.code}})(),"expedition_active");
+assert.equal(await (async()=>{try{await exp.start(userId,{zoneId:"verdant_basin",monsterId:secondMonsterId,worldIndex:42,key:key()},now);return "no-error"}catch(e){return e.code}})(),"expedition_active");
 const beforeGold=(await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount;
 const claimed=await exp.claim(userId,{runId:started.runId,key:key()},now+180);
 assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);
