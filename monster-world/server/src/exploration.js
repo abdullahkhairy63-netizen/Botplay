@@ -37,16 +37,18 @@ export function createExploration(db,{species}){
   const atomic=(...args)=>atomicWith(db,...args);
   return {
     async board(userId,now){
-      const [active,history,owned]=await Promise.all([
+      const [active,history,owned,availableMonsters]=await Promise.all([
         db.prepare("SELECT r.id,r.world_index,r.zone_id,r.monster_id,r.started_at,r.ready_at,m.species_id FROM exploration_runs r JOIN monsters m ON m.id=r.monster_id WHERE r.user_id=? AND r.status='active' LIMIT 1").bind(userId).first(),
         db.prepare("SELECT r.id,r.world_index,r.zone_id,r.started_at,r.ready_at,r.claimed_at,r.result_json,m.species_id FROM exploration_runs r JOIN monsters m ON m.id=r.monster_id WHERE r.user_id=? AND r.status='claimed' ORDER BY r.claimed_at DESC LIMIT 8").bind(userId).all(),
-        db.prepare("SELECT species_id FROM monsters WHERE owner_id=?").bind(userId).all()
+        db.prepare("SELECT species_id FROM monsters WHERE owner_id=?").bind(userId).all(),
+        db.prepare("SELECT m.id,m.species_id,m.level,m.satiety,m.condition FROM monsters m WHERE m.owner_id=? AND m.state='idle' ORDER BY m.level DESC,m.created_at LIMIT 30").bind(userId).all()
       ]);
       const ids=new Set(owned.results.map(x=>x.species_id));
-      return {zones:EXPEDITION_ZONES.map(z=>({...z,unlocked:ids.size>=0,description:z.ar+" · "+z.elements.join("/")})),
+      const maxLevel=availableMonsters.results.reduce((n,m)=>Math.max(n,m.level),0);
+      return {zones:EXPEDITION_ZONES.map(z=>({...z,unlocked:maxLevel>=z.minLevel,description:z.ar+" · "+z.elements.join("/")})),
         active:active?{...active,ready:active.ready_at<=now,zone:byZone[active.zone_id]||null}:null,
         history:history.results.map(x=>{let result={};try{result=JSON.parse(x.result_json||"{}")}catch{}return {...x,result};}),
-        availableMonsters:(await db.prepare("SELECT m.id,m.species_id,m.level,m.satiety,m.condition FROM monsters m WHERE m.owner_id=? AND m.state='idle' ORDER BY m.level DESC,m.created_at LIMIT 30").bind(userId).all()).results,
+        availableMonsters:availableMonsters.results,
         ownedSpecies:[...ids]};
     },
     async start(userId,{zoneId,monsterId,worldIndex=0,key},now){
