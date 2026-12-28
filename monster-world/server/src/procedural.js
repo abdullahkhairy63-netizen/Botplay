@@ -32,7 +32,7 @@ const CREATURES={
 };
 export function generateWorld(ownerSeed,index=0,width=64,height=28){
   index=Math.max(0,Math.min(4294967295,Math.floor(Number(index)||0)));
-  const seed=hashString(String(ownerSeed)+":"+index),rng=()=>{let t=seed+0x6d2b79f5; t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  const seed=hashString(String(ownerSeed)+":"+index);let randomState=seed;const rng=()=>{let t=randomState+=0x6d2b79f5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
   const warpX=rng()*1000,warpY=rng()*1000,sea=.43+rng()*.12,rough=.72+rng()*.8;
   const heightMap=[],biomeMap=[],counts=Array(BIOMES.length).fill(0);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -58,6 +58,6 @@ export function generateWorld(ownerSeed,index=0,width=64,height=28){
   return {index,seed:seed.toString(16).padStart(8,"0"),name:word(seed),type:planetType,radiusKm:radius,gravity,moons,rings,
     climate:{temperatureC:Math.round(-110+rng()*190),atmosphere:pick(["Nitrogen-rich","Methane haze","Thin oxygen","Ammonia clouds","Dense carbon dioxide"],seed>>>5)},
     primaryBiome:primary,secondaryBiome:secondary,lifeScore:Math.round((1-counts[0]/(width*height))*100),
-    terrain:{width,height,heightMap,biomeMap},creatures,worldAddress:index.toString(36).toUpperCase()};
+    terrain:{width,height,heightMap,biomeMap},creatures,worldAddress:index.toString(36).toUpperCase()+"-"+seed.toString(36).toUpperCase()};
 }
 export const WORLD_COUNT=4294967296;
