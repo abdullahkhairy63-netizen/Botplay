@@ -26,7 +26,7 @@ M1 foundation: code-complete, CI-tested. M2 island: backend plus farm/build scre
 - Prototype is isolated on `feature/monster-world-3d-island`; not merged and not deployed.
 
 ## Verification
-- GitHub Actions run #138 (2026-12-28): SUCCESS — browser JavaScript syntax check and complete server test suite.
+- GitHub Actions run #140 (2026-12-28): SUCCESS — browser JavaScript syntax check and complete server test suite.
 - GitHub Actions Node.js 22 suite on 2026-12-19: SUCCESS (52/52 recorded in prior project state).
 - Client inline JavaScript syntax: PASS (runs #37–#38; run #38 also passed the complete server test suite after the island editor changes).
 - Worker/service JavaScript syntax: PASS.
@@ -48,7 +48,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 2. Test Babylon rendering in Telegram Android WebView and on a low-end device.
 3. Replace procedural dragon/island with optimized GLB assets and add progressive asset loading/cache.
 4. Test the island editor in Telegram Android WebView; then consider direct touch-drag controls only if they remain reliable on low-end devices.
-5. Add Arena seasons/reward shop and 3v3 combat; then add regions/expeditions.
+5. Deepen 3v3 combat with status effects, team synergies, and battle history; then add regions/expeditions.
 6. Run staging only on a separate Cloudflare D1 and test bot; never deploy production without explicit approval.
 
 - Connected 3D island picking to the placement editor: tapping a building/decoration selects it, highlights it with a gold ring, and synchronizes the editor row; selecting a row also updates the 3D highlight. Editor action buttons take priority over row selection so move/rotate/remove controls remain clickable. Selection updates only the editor row classes and 3D highlight; it does not rebuild the Babylon scene.
