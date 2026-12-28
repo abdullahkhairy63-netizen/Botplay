@@ -60,7 +60,23 @@
     tailTip.position.set(0,0.78,1.32);tailTip.scaling.set(1,0.7,1.3);tailTip.material=hornMat;tailTip.parent=root;
     for(let i=0;i<4;i++){const spike=BABYLON.MeshBuilder.CreateCylinder("dragon-back-spike",{height:0.24,diameterTop:0,diameterBottom:0.13,tessellation:7},scene);spike.position.set(0,1.62-i*0.16,0.12+i*0.3);spike.rotation.x=Math.PI/2;spike.material=hornMat;spike.parent=root;}
     root.position.y = 0.1;
+    root.metadata = { ...(root.metadata||{}), bodyMaterial: bodyMat, hornMaterial: hornMat };
     return root;
+  };
+  const applyMonsterPhenotype = (root, entry) => {
+    let phenotype=entry?.phenotype_json||entry?.phenotype;
+    if(typeof phenotype==="string"){try{phenotype=JSON.parse(phenotype);}catch{phenotype=null;}}
+    if(!phenotype||typeof phenotype!=="object")return;
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v)||1));
+    const parts=root.getChildMeshes();
+    const body=parts.find(m=>m.name==="dragon-body"),head=parts.find(m=>m.name==="dragon-head"),tail=parts.find(m=>m.name==="dragon-tail");
+    if(body)body.scaling.x*=clamp(phenotype.bodyScale,.82,1.22);
+    if(head)head.scaling.setAll(clamp(phenotype.headScale,.84,1.2));
+    for(const wing of parts.filter(m=>m.metadata?.wing))wing.scaling.x=clamp(phenotype.wingSpan,.72,1.42);
+    if(tail)tail.scaling.z=clamp(phenotype.tailLength,.72,1.5);
+    parts.filter(m=>m.name==="dragon-back-spike").forEach((spike,index)=>spike.setEnabled(index<clamp(phenotype.spikeCount,2,5)));
+    if(/^#[0-9a-f]{6}$/i.test(phenotype.primaryColor||""))root.metadata.bodyMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.primaryColor);
+    if(/^#[0-9a-f]{6}$/i.test(phenotype.secondaryColor||""))root.metadata.hornMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.secondaryColor);
   };
   const buildingPalette = {
     training_center:"#c58b45",breeding_center:"#8d73b7",mine:"#737f88",
@@ -202,7 +218,8 @@
     const dragons=(owned.length?owned:[null]).map((entry,index)=>{
       const species=entry?window.MW?.getData?.()?.species?.[entry.species_id]:null;
       const root=makeDragon(scene,elementColors[species?.el]||"#2f91bd");
-      root.metadata={ownedMonster:entry};
+      applyMonsterPhenotype(root,entry);
+      root.metadata={...(root.metadata||{}),ownedMonster:entry};
       root.position.x=index===1?-2:index===2?2:0;
       root.position.z=index===0?0.45:0.9;
       if(index>0)root.scaling.setAll(0.72);
