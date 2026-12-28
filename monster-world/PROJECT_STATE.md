@@ -71,3 +71,12 @@ Not implemented or incomplete: 3v3 combat/status effects/synergies/bosses/histor
 - Added a missions panel on the Island screen with progress bars and claim buttons; Arabic/English labels supported.
 - Added `player_objectives` and `objective_claims` tables and migration `db/migrations/20261227_objectives.sql`.
 - No production D1 migration or deployment has been run.
+
+
+## Daily login streak (feature branch, 2026-12-28)
+- Added a server-authoritative daily check-in with a seven-day repeating reward cycle: 100/150/200 gold, 5 gems, 300 gold, 1 evolution material, then 500 gold + 2 gems.
+- Claims use UTC calendar days. Claiming once per day is enforced by the login_claims primary key; streak continuation requires the previous UTC day. Missing a full UTC day resets the next claim to day one.
+- Claim record, streak update, resource credits, and ledger entries are committed in the same D1 batch; duplicate daily claims are rejected and idempotency-key retries replay the original result.
+- Added a compact Arabic/English login panel to the Island screen, including current/best streak, total claims, reward preview, and seven-day reward cycle.
+- Added login_streak and login_claims schema tables plus migration db/migrations/20261228_login_streak.sql.
+- Production D1 migration and deployment have not been run; Telegram Android WebView testing remains pending.
