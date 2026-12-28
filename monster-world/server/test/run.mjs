@@ -114,6 +114,56 @@ await test("daily and weekly missions track real actions, achievements persist, 
   assert.equal(monday.achievements.find(x=>x.id==="first_hatch").progress,1);
 });
 
+
+await test("daily login streak rewards are UTC-based, unique per day, consecutive, and reset after a missed day", async () => {
+  const { db, g } = await fresh();
+  const { userId } = await g.createUser({ telegramId: 777, name: "Streak Player", element: "Nature" }, T0);
+  const day = n => new Date(n * 1000).toISOString().slice(0,10);
+  const start = await g.loginStatus(userId,T0);
+  assert.equal(start.currentStreak,0);
+  assert.equal(start.nextStreakDay,1);
+  assert.equal(start.claimedToday,false);
+  const firstKey=k();
+  const first = await g.claimLogin(userId,{key:firstKey},T0);
+  assert.equal(first.streakDay,1);
+  assert.deepEqual(first.reward,{gold:100,gems:0,evo_mat:0});
+  assert.equal(await gold(db,userId),700);
+  assert.equal(await err(g.claimLogin(userId,{key:k()},T0+20)),"login_already_claimed");
+  const retry = await g.claimLogin(userId,{key:firstKey},T0+30);
+  assert.equal(retry.replayed,true);
+  assert.equal(retry.streakDay,1);
+  const tomorrow = T0+86400;
+  const second = await g.claimLogin(userId,{key:k()},tomorrow);
+  assert.equal(second.streakDay,2);
+  assert.deepEqual(second.reward,{gold:150,gems:0,evo_mat:0});
+  const status = await g.loginStatus(userId,tomorrow+5);
+  assert.equal(status.currentStreak,2);
+  assert.equal(status.bestStreak,2);
+  assert.equal(status.claimedToday,true);
+  assert.equal(status.nextStreakDay,2);
+  const skipped = T0+3*86400;
+  const afterSkip = await g.loginStatus(userId,skipped);
+  assert.equal(afterSkip.currentStreak,0);
+  assert.equal(afterSkip.nextStreakDay,1);
+  const reset = await g.claimLogin(userId,{key:k()},skipped);
+  assert.equal(reset.streakDay,1);
+  const best = await g.loginStatus(userId,skipped);
+  assert.equal(best.currentStreak,1);
+  assert.equal(best.bestStreak,2);
+  assert.equal(best.lastClaimDay,day(skipped));
+});
+await test("daily login reward cycle pays the seventh-day milestone exactly once", async () => {
+  const { db, g } = await fresh();
+  const { userId } = await g.createUser({ telegramId: 778, name: "Seven Day Player" }, T0);
+  let result;
+  for(let i=0;i<7;i++) result=await g.claimLogin(userId,{key:k()},T0+i*86400);
+  assert.equal(result.streakDay,7);
+  assert.deepEqual(result.reward,{gold:500,gems:2,evo_mat:0});
+  assert.equal(await gold(db,userId),600+100+150+200+300+500);
+  assert.equal((await g.state(userId,T0+6*86400)).resources.gems,27);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM login_claims WHERE user_id=?").bind(userId).first()).n,7);
+});
+
 await test("battle: server-side result, locks, energy, rewards paid once, no actions after the end, no double-act race", async () => {
   const { db, g } = await fresh(); const { userId } = await g.createUser({ telegramId: 9, name: "I", element: "Nature" }, T0);
   const intruder = (await g.createUser({ telegramId: 10, name: "J" }, T0)).userId;
