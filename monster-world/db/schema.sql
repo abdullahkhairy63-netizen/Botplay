@@ -160,7 +160,8 @@ CREATE TABLE monsters (
   breed_ready_at INTEGER NOT NULL DEFAULT 0,
   origin      TEXT NOT NULL,                           -- egg type / trade / event
   created_at  INTEGER NOT NULL,
-  version     INTEGER NOT NULL DEFAULT 1
+  version     INTEGER NOT NULL DEFAULT 1,
+  phenotype_json TEXT
 );
 CREATE INDEX idx_monsters_owner ON monsters(owner_id, state);
 CREATE INDEX idx_monsters_species ON monsters(owner_id, species_id);
