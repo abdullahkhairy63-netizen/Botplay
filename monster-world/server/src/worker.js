@@ -73,7 +73,7 @@ export default {
         "island/build": () => isl.build(uid, { ...body, key }, t), "breed": () => prog.breed(uid, { ...body, key }, t), "monster/evolve": () => prog.evolve(uid, { ...body, key }, t), "monster/ascend": () => prog.ascend(uid, { ...body, key }, t),
         "training/start": () => prog.startTraining(uid, { ...body, key }, t), "training/collect": () => prog.collectTraining(uid, { ...body, key }, t),
         "breed/odds": async () => { const a = url.searchParams.get("a"), b = url.searchParams.get("b"); if (!DATA.species.some(s => s.id === a) || !DATA.species.some(s => s.id === b)) throw new GameError("invalid"); return { a, b, odds: prog.odds(a, b) }; } };
-      if (H[path]) { const res = await H[path](); if (AUDIT.has(path)) await env.DB.prepare("INSERT INTO activity_log (user_id,action,ref_id,created_at) VALUES (?,?,?,?)").bind(uid, path, res.eggId ?? res.monsterId ?? res.jobId ?? null, t).run(); return out(res); }
+      if (H[path]) { const res = await H[path](); if (AUDIT.has(path)) await env.DB.prepare("INSERT INTO activity_log (user_id,action,ref_id,created_at) VALUES (?,?,?,?)").bind(uid, path, res.eggId ?? res.monsterId ?? res.jobId ?? res.runId ?? null, t).run(); return out(res); }
       return out({ error: "not_found" }, 404);
     } catch (e) { if (e instanceof GameError) return out({ error: e.code }, STATUS[e.code] ?? 400); console.error(e); return out({ error: "server_error" }, 500); }
   },
