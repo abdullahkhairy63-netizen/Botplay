@@ -93,6 +93,17 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Production D1 migration and deployment have not been run; Telegram Android WebView testing remains pending.
 
 
+
+## Procedural exploration and creature expeditions (2026-12-28)
+- Added five expedition zones tied to biome/element themes: Verdant Basin, Abyssal Shelf, Cinder Rift, Frostveil Expanse, and Hollowdeep. Zone access is gated by the selected monster's level.
+- Players send one idle, healthy, sufficiently fed monster on a timed expedition. Each run is linked to a procedural world index and stores a server-generated seed; supplies are deducted atomically at launch.
+- The monster enters the `expedition` state and receives a lock so it cannot be used in battles or another activity until the run is claimed. One active expedition per player is enforced by a partial unique index.
+- Claiming before the server ready time is rejected. Completed rewards are deterministically rolled from the stored seed and paid once: gold, food, occasional evolution materials/essence, and a chance to discover a previously unowned species. Discovered monsters are created server-side with generated genes, personality, and hue.
+- Added an authenticated expedition board, start, and claim API; audit logging; bilingual Cosmos UI for roster selection, zone requirements, timers, rewards, and discovery history.
+- Added schema and migration `db/migrations/20261228_exploration.sql`. Tests cover start/lock/supply deduction, one-active-run rule, early-claim rejection, one-time payout, monster release, history, deterministic rewards, and authenticated HTTP routes.
+- GitHub Actions run #186 (2026-12-28): SUCCESS — browser JavaScript syntax check; combat 21/21; HTTP 21/21; island 12/12; M1 8/8; progression 9/9; procedural generation and exploration lifecycle tests passed.
+- Migration is committed to the feature branch only; no production D1 migration, deployment, or merge to main has been performed. Telegram Android WebView testing remains pending.
+
 ## Tactical 3v3 combat (feature branch, 2026-12-28)
 - Expanded the pure deterministic battle engine with burn, poison damage-over-time, stun/freeze turn denial, defense reduction, attack/defense buffs, and self-shields that absorb damage.
 - Ability availability is restricted to implemented support effects; team heals, shields, cleanses, regeneration, and combat buffs apply to living allies. Status and shield state are returned for both active fighters in the battle HUD.
