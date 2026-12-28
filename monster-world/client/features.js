@@ -3,14 +3,14 @@
   const tabs = [
     ["monsters","🐾 الوحوش","🐾 Monsters"],["island3d","🏝️ الجزيرة 3D","🏝️ 3D Island"],
     ["farm","🌱 المزرعة","🌱 Farm"],["build","🏗️ المباني","🏗️ Buildings"],
-    ["breed","🧬 التزاوج","🧬 Breeding"],["train","🎯 التدريب","🎯 Training"]
+    ["breed","🧬 التزاوج","🧬 Breeding"],["train","🎯 التدريب","🎯 Training"],["cosmos","🌌 العوالم","🌌 Cosmos"]
   ];
   const nav=$("nav"), main=$("#v"), featureNav=document.createElement("div");
   featureNav.className="mw-feature-nav";featureNav.hidden=true;
   featureNav.setAttribute("aria-label","Game features");
   main.parentNode.insertBefore(featureNav,main);
   tabs.forEach(([id,ar,en])=>{const b=document.createElement("button");b.dataset.featureTab=id;b.textContent=window.MW?.getLang?.()==="en"?en:ar;featureNav.appendChild(b)});
-  let active="monsters", island=null, jobs=[], selectedPlacementId=null;
+  let active="monsters", island=null, jobs=[], selectedPlacementId=null, worldIndex=0, world=null;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const tr=(ar,en)=>window.MW?.getLang?.()==="ar"?ar:en;
   const state=()=>window.MW?.getState?.(), data=()=>window.MW?.getData?.();
@@ -20,8 +20,24 @@
     if(!state()||!data()){setTimeout(load,250);return}
     if(active==="farm"||active==="build"||active==="island3d") island=await window.MW.api("island");
     if(active==="train") jobs=(await window.MW.api("training/jobs")).jobs||[];
+    if(active==="cosmos") world=await window.MW.api("cosmos?index="+worldIndex);
     render();
   }
+
+  function cosmos(){
+    if(!world)return '<section class="card">Loading cosmos…</section>';
+    const w=world;
+    const creatures=(w.creatures||[]).map(x=>'<div class="mw-life"><b>'+esc(x.name)+'</b><span>'+esc(x.form)+' · '+esc(x.rarity)+'</span><small>'+esc(x.element)+' · '+x.limbs+' limbs · '+(x.bioluminescence?'Bioluminescent':'No glow')+'</small></div>').join("");
+    return '<section class="card mw-cosmos"><div class="row"><b>🌌 '+esc(w.name)+'</b><span class="small">WORLD '+esc(w.worldAddress)+'</span></div><canvas id="mw-world-map" width="640" height="280" aria-label="Procedural planet terrain"></canvas><div class="row"><span>'+esc(w.type)+'</span><span>'+w.radiusKm.toLocaleString()+' km</span><span>Gravity '+w.gravity+'g</span></div><div class="row small"><span>'+esc(w.primaryBiome.ar)+'</span><span>'+w.moons+' moons</span><span>'+(w.rings?'Rings':'No rings')+'</span></div><p class="small">'+esc(w.climate.atmosphere)+' · '+w.climate.temperatureC+'°C · Life index '+w.lifeScore+'%</p></section><section class="card"><div class="row"><b>🧬 '+tr("كائنات تم توليدها","Procedurally generated lifeforms")+'</b><span class="small">Seed '+esc(w.seed)+'</span></div>'+creatures+'</section><section class="card"><div class="row"><span class="small">'+tr("عنوان العالم ثابت ويمكن الرجوع إليه","World address is stable and reproducible")+'</span><b>'+esc(w.worldAddress)+'</b></div><div class="row">'+btn("cosmos-prev",tr("العالم السابق","Previous world"),worldIndex>0?"":"disabled")+' '+btn("cosmos-next",tr("اكتشف عالمًا آخر","Discover another world"))+'</div><p class="small">'+tr("هذا عالم إجرائي أولي: التضاريس والمناخ والأحياء تُحسب من البذرة الرياضية، ولا تُخزّن خرائط الكواكب الضخمة.","Procedural prototype: terrain, climate and life are computed from a mathematical seed; giant planet maps are not stored.")+'</p></section>';
+  }
+  function drawCosmos(){
+    const canvas=$("#mw-world-map");if(!canvas||!world)return;
+    const ctx=canvas.getContext("2d"),w=world.terrain.width,h=world.terrain.height,img=ctx.createImageData(w,h);
+    const colors=[[35,107,145],[57,132,92],[199,154,84],[169,76,61],[154,201,223],[144,102,174]];
+    for(let i=0;i<w*h;i++){const base=colors[world.terrain.biomeMap[i]]||colors[0],v=.62+world.terrain.heightMap[i]/255*.55;img.data[i*4]=Math.min(255,base[0]*v);img.data[i*4+1]=Math.min(255,base[1]*v);img.data[i*4+2]=Math.min(255,base[2]*v);img.data[i*4+3]=255;}
+    const tmp=document.createElement("canvas");tmp.width=w;tmp.height=h;tmp.getContext("2d").putImageData(img,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(tmp,0,0,canvas.width,canvas.height);
+  }
+
   function monsters(){
     return (state().monsters||[]).map(m=>{
       const opts=(data().evolutions||[]).filter(e=>e.species===m.species_id&&e.stage===m.stage+1);
@@ -131,7 +147,8 @@
     if(!state()||!data())return;
     featureNav.querySelectorAll("button").forEach(b=>{const item=tabs.find(x=>x[0]===b.dataset.featureTab);b.classList.toggle("on",b.dataset.featureTab===active);if(item)b.textContent=window.MW?.getLang?.()==="en"?item[2]:item[1];});
     if(active!=="island3d") window.MWScene3D?.dispose();
-    main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train()})[active]();
+    main.innerHTML=({monsters,island3d,farm:()=>island?farm():"Loading…",build:()=>island?build():"Loading…",breed,train:()=>train(),cosmos})[active]();
+    if(active==="cosmos")drawCosmos();
     if(active==="island3d") window.MWScene3D?.mount($("#mw3d-host"),(state().monsters||[]).slice(0,3),island,id=>{selectedPlacementId=String(id);syncPlacementSelection();});
   }
   document.addEventListener("click",async e=>{
@@ -150,6 +167,7 @@
     b.disabled=true;
     try{
       const a=b.dataset.x, id=b.dataset.id;
+      if(a==="cosmos-next"||a==="cosmos-prev"){worldIndex=Math.max(0,worldIndex+(a==="cosmos-next"?1:-1));await load();return;}
       if(a==="evolve")await window.MW.act("monster/evolve",{monsterId:id,path:b.dataset.path});
       if(a==="ascend")await window.MW.act("monster/ascend",{monsterId:id});
       if(a==="harvest")await window.MW.act("farm/harvest",{});
