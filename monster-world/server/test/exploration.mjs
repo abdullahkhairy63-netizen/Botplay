@@ -28,6 +28,9 @@ const beforeGold=(await db.prepare("SELECT amount FROM resources WHERE user_id=?
 const claimed=await exp.claim(userId,{runId:started.runId,key:key()},now+180);
 assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);
 assert.ok(claimed.discovered&&claimed.discovered.speciesId);
+assert.ok(claimed.discovered.phenotype&&claimed.discovered.phenotype.version===1);
+const discoveredRow=await db.prepare("SELECT phenotype_json FROM monsters WHERE id=?").bind(claimed.discovered.monsterId).first();
+assert.deepEqual(JSON.parse(discoveredRow.phenotype_json),claimed.discovered.phenotype);
 assert.ok(await db.prepare("SELECT 1 FROM monsters WHERE owner_id=? AND species_id=?").bind(userId,claimed.discovered.speciesId).first());
 assert.equal((await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount,beforeGold+claimed.reward.gold);
 assert.equal((await db.prepare("SELECT state FROM monsters WHERE id=?").bind(monsterId).first()).state,"idle");
@@ -42,3 +45,4 @@ console.log("PASS - expedition cannot be claimed early or duplicated");
 console.log("PASS - expedition claim pays deterministic server rewards and releases monster");
 console.log("PASS - expedition board returns history and no active run after claim");
 console.log("PASS - expedition reward generation is deterministic from its server seed");
+console.log("PASS - discovered monsters receive persisted procedural phenotypes");
