@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { generatePhenotype } from "../src/phenotype.js";
+const genes={vigor:17,might:8,guard:25,swift:29};
+const a=generatePhenotype("same-seed",genes,"Fire");
+assert.deepEqual(a,generatePhenotype("same-seed",genes,"Fire"));
+assert.notDeepEqual(a,generatePhenotype("other-seed",genes,"Fire"));
+assert.ok(a.bodyScale>=.82&&a.bodyScale<=1.22);
+assert.ok(a.wingSpan>=.72&&a.wingSpan<=1.42);
+assert.ok(a.tailLength>=.72&&a.tailLength<=1.5);
+assert.ok(a.spikeCount>=2&&a.spikeCount<=5);
+assert.match(a.primaryColor,/^#[0-9a-f]{6}$/i);
+console.log("PASS - phenotype generation is deterministic, bounded, and seed-distinct");
