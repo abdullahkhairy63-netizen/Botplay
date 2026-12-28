@@ -100,8 +100,9 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - The monster enters the `expedition` state and receives a lock so it cannot be used in battles or another activity until the run is claimed. One active expedition per player is enforced by a partial unique index.
 - Claiming before the server ready time is rejected. Completed rewards are deterministically rolled from the stored seed and paid once: gold, food, occasional evolution materials/essence, and a chance to discover a previously unowned species. Discovered monsters are created server-side with generated genes, personality, and hue.
 - Added an authenticated expedition board, start, and claim API; audit logging; bilingual Cosmos UI for roster selection, zone requirements, timers, rewards, and discovery history.
-- Added schema and migration `db/migrations/20261228_exploration.sql`. Tests cover start/lock/supply deduction, one-active-run rule, early-claim rejection, one-time payout, monster release, history, deterministic rewards, and authenticated HTTP routes.
+- Added schema and migration `db/migrations/20261228_exploration.sql`. Tests cover start/lock/supply deduction, one-active-run rule, early-claim rejection, one-time payout, monster release, actual new-species discovery and creation, history, deterministic rewards, and authenticated HTTP routes.
 - GitHub Actions run #186 (2026-12-28): SUCCESS — browser JavaScript syntax check; combat 21/21; HTTP 21/21; island 12/12; M1 8/8; progression 9/9; procedural generation and exploration lifecycle tests passed.
+- GitHub Actions run #189 (2026-12-28): SUCCESS — final discovery-path test included; browser JavaScript syntax check and all server suites passed (21/21 combat, 21/21 HTTP, 12/12 island, 8/8 M1, 9/9 progression, procedural and exploration suites).
 - Migration is committed to the feature branch only; no production D1 migration, deployment, or merge to main has been performed. Telegram Android WebView testing remains pending.
 
 ## Tactical 3v3 combat (feature branch, 2026-12-28)
