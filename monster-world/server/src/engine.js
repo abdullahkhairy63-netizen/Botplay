@@ -110,7 +110,7 @@ function act(att, def, who, choice, rng, log, allies = [att]) {
       if (atkUp) u.statuses.atkUp=+atkUp[2];
       if (defUp) u.statuses.defUp=+defUp[2];
       if (reduce) u.statuses.defUp=+reduce[2];
-      if (spdUp) u.statuses.spdUp=+(spdUp[2]||1);
+      if (spdUp) u.statuses.spdUp=+(spdUp[2]||2);
       if (regen) {u.statuses.regen=+regen[2];u.statuses.regenPct=+regen[1];}
       if (cleanse) {u.burn=0;for(const k of ["poison","stun","freeze","defDown"])u.statuses[k]=0;}
     }
