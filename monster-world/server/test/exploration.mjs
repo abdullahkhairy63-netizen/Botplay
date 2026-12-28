@@ -26,7 +26,9 @@ assert.ok(discoverySeed,"test must find a deterministic seed that yields a new s
 await db.prepare("UPDATE exploration_runs SET seed=? WHERE id=?").bind(discoverySeed,started.runId).run();
 const beforeGold=(await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount;
 const claimed=await exp.claim(userId,{runId:started.runId,key:key()},now+180);
-assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);\nassert.ok(claimed.discovered&&claimed.discovered.speciesId);\nassert.ok(await db.prepare("SELECT 1 FROM monsters WHERE owner_id=? AND species_id=?").bind(userId,claimed.discovered.speciesId).first());
+assert.ok(claimed.reward.gold>=55&&claimed.reward.gold<=170);
+assert.ok(claimed.discovered&&claimed.discovered.speciesId);
+assert.ok(await db.prepare("SELECT 1 FROM monsters WHERE owner_id=? AND species_id=?").bind(userId,claimed.discovered.speciesId).first());
 assert.equal((await db.prepare("SELECT amount FROM resources WHERE user_id=? AND type='gold'").bind(userId).first()).amount,beforeGold+claimed.reward.gold);
 assert.equal((await db.prepare("SELECT state FROM monsters WHERE id=?").bind(monsterId).first()).state,"idle");
 assert.equal((await db.prepare("SELECT status FROM exploration_runs WHERE id=?").bind(started.runId).first()).status,"claimed");
