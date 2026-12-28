@@ -11,7 +11,7 @@
   main.parentNode.insertBefore(featureNav,main);
 
   const style=document.createElement("style");
-  style.textContent=".mw-cosmos canvas{display:block;width:100%;height:auto;aspect-ratio:16/7;margin:10px 0;border-radius:10px;background:#07121d;border:1px solid #ffffff22}.mw-life{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 0;border-bottom:1px solid #ffffff20}.mw-life span{font-size:12px;opacity:.8}.mw-life small{grid-column:1/-1;opacity:.7}";
+  style.textContent=".mw-cosmos canvas{display:block;width:100%;height:auto;margin:10px auto;border-radius:10px;background:#07121d;border:1px solid #ffffff22}.mw-cosmos #mw-world-globe{max-width:320px;aspect-ratio:1}.mw-cosmos #mw-world-map{aspect-ratio:16/7}.mw-life{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:9px 0;border-bottom:1px solid #ffffff20}.mw-life span{font-size:12px;opacity:.8}.mw-life small{grid-column:1/-1;opacity:.7}";
   document.head.appendChild(style);
 
   tabs.forEach(([id,ar,en])=>{const b=document.createElement("button");b.dataset.featureTab=id;b.textContent=window.MW?.getLang?.()==="en"?en:ar;featureNav.appendChild(b)});
@@ -33,10 +33,27 @@
     if(!world)return '<section class="card">Loading cosmos…</section>';
     const w=world;
     const creatures=(w.creatures||[]).map(x=>'<div class="mw-life"><b>'+esc(x.name)+'</b><span>'+esc(x.form)+' · '+esc(x.rarity)+'</span><small>'+esc(x.element)+' · '+x.limbs+' limbs · '+(x.bioluminescence?'Bioluminescent':'No glow')+'</small></div>').join("");
-    return '<section class="card mw-cosmos"><div class="row"><b>🌌 '+esc(w.name)+'</b><span class="small">WORLD '+esc(w.worldAddress)+'</span></div><canvas id="mw-world-map" width="640" height="280" aria-label="Procedural planet terrain"></canvas><div class="row"><span>'+esc(w.type)+'</span><span>'+w.radiusKm.toLocaleString()+' km</span><span>Gravity '+w.gravity+'g</span></div><div class="row small"><span>'+esc(w.primaryBiome.ar)+'</span><span>'+w.moons+' moons</span><span>'+(w.rings?'Rings':'No rings')+'</span></div><p class="small">'+esc(w.climate.atmosphere)+' · '+w.climate.temperatureC+'°C · Life index '+w.lifeScore+'%</p></section><section class="card"><div class="row"><b>🧬 '+tr("كائنات تم توليدها","Procedurally generated lifeforms")+'</b><span class="small">Seed '+esc(w.seed)+'</span></div>'+creatures+'</section><section class="card"><div class="row"><span class="small">'+tr("عنوان العالم ثابت ويمكن الرجوع إليه","World address is stable and reproducible")+'</span><b>'+esc(w.worldAddress)+'</b></div><div class="row">'+btn("cosmos-prev",tr("العالم السابق","Previous world"),worldIndex>0?"":"disabled")+' '+btn("cosmos-next",tr("اكتشف عالمًا آخر","Discover another world"))+'</div><p class="small">'+tr("هذا عالم إجرائي أولي: التضاريس والمناخ والأحياء تُحسب من البذرة الرياضية، ولا تُخزّن خرائط الكواكب الضخمة.","Procedural prototype: terrain, climate and life are computed from a mathematical seed; giant planet maps are not stored.")+'</p></section>';
+    return '<section class="card mw-cosmos"><div class="row"><b>🌌 '+esc(w.name)+'</b><span class="small">WORLD '+esc(w.worldAddress)+'</span></div><canvas id="mw-world-globe" width="320" height="320" aria-label="Procedural planet globe"></canvas><canvas id="mw-world-map" width="640" height="280" aria-label="Procedural planet terrain"></canvas><div class="row"><span>'+esc(w.type)+'</span><span>'+w.radiusKm.toLocaleString()+' km</span><span>Gravity '+w.gravity+'g</span></div><div class="row small"><span>'+esc(w.primaryBiome.ar)+'</span><span>'+w.moons+' moons</span><span>'+(w.rings?'Rings':'No rings')+'</span></div><p class="small">'+esc(w.climate.atmosphere)+' · '+w.climate.temperatureC+'°C · Life index '+w.lifeScore+'%</p></section><section class="card"><div class="row"><b>🧬 '+tr("كائنات تم توليدها","Procedurally generated lifeforms")+'</b><span class="small">Seed '+esc(w.seed)+'</span></div>'+creatures+'</section><section class="card"><div class="row"><span class="small">'+tr("عنوان العالم ثابت ويمكن الرجوع إليه","World address is stable and reproducible")+'</span><b>'+esc(w.worldAddress)+'</b></div><div class="row">'+btn("cosmos-prev",tr("العالم السابق","Previous world"),worldIndex>0?"":"disabled")+' '+btn("cosmos-next",tr("اكتشف عالمًا آخر","Discover another world"))+'</div><p class="small">'+tr("هذا عالم إجرائي أولي: التضاريس والمناخ والأحياء تُحسب من البذرة الرياضية، ولا تُخزّن خرائط الكواكب الضخمة.","Procedural prototype: terrain, climate and life are computed from a mathematical seed; giant planet maps are not stored.")+'</p></section>';
   }
   function drawCosmos(){
-    const canvas=$("#mw-world-map");if(!canvas||!world)return;
+    if(!world)return;
+    const globe=$("#mw-world-globe");
+    if(globe){
+      const g=globe.getContext("2d"),size=globe.width,cx=size/2,cy=size/2,r=size*.43;
+      g.clearRect(0,0,size,size);g.fillStyle="#07121d";g.fillRect(0,0,size,size);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const nx=(x-cx)/r,ny=(y-cy)/r,d=nx*nx+ny*ny;if(d>1)continue;
+        const nz=Math.sqrt(1-d),lon=(Math.atan2(nx,nz)/(Math.PI*2)+.5)*world.terrain.width;
+        const lat=(Math.asin(-ny)/Math.PI+.5)*world.terrain.height;
+        const ix=Math.max(0,Math.min(world.terrain.width-1,Math.floor(lon))),iy=Math.max(0,Math.min(world.terrain.height-1,Math.floor(lat))),i=iy*world.terrain.width+ix;
+        const palette=[[35,107,145],[57,132,92],[199,154,84],[169,76,61],[154,201,223],[144,102,174]],base=palette[world.terrain.biomeMap[i]]||palette[0];
+        const light=Math.max(.18,Math.min(1.18,.28+.9*(nx*-.55+ny*-.35+nz*.75))),elev=.72+world.terrain.heightMap[i]/255*.48;
+        g.fillStyle="rgb("+Math.min(255,Math.round(base[0]*light*elev))+","+Math.min(255,Math.round(base[1]*light*elev))+","+Math.min(255,Math.round(base[2]*light*elev))+")";g.fillRect(x,y,1,1);
+      }
+      g.beginPath();g.arc(cx,cy,r,0,Math.PI*2);g.strokeStyle="#d7f0ff99";g.lineWidth=2;g.stroke();
+      if(world.rings){g.beginPath();g.ellipse(cx,cy+8,r*1.35,r*.32,-.12,0,Math.PI*2);g.strokeStyle="#d9c28caa";g.lineWidth=5;g.stroke();}
+    }
+    const canvas=$("#mw-world-map");if(!canvas)return;
     const ctx=canvas.getContext("2d"),w=world.terrain.width,h=world.terrain.height,img=ctx.createImageData(w,h);
     const colors=[[35,107,145],[57,132,92],[199,154,84],[169,76,61],[154,201,223],[144,102,174]];
     for(let i=0;i<w*h;i++){const base=colors[world.terrain.biomeMap[i]]||colors[0],v=.62+world.terrain.heightMap[i]/255*.55;img.data[i*4]=Math.min(255,base[0]*v);img.data[i*4+1]=Math.min(255,base[1]*v);img.data[i*4+2]=Math.min(255,base[2]*v);img.data[i*4+3]=255;}
