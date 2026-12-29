@@ -168,4 +168,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - DUCS procedural-materials and world/creature-generation guidance applied: hybrid phenotypes now generate their primary skin color from the first element palette and their secondary markings from the second element palette.
 - Both ordinary hatch fallback and breeding inheritance fallback receive the species' second element, preserving deterministic seed-based appearance. Parent colors and patterns continue to participate in inheritance.
 - Added deterministic tests that a Fire/Nature hybrid receives a Fire primary color and Nature secondary color. No new dependencies or schema changes.
-- CI verification pending; no production migration, deployment, merge, or Android device test.
+- GitHub Actions run #232 (2026-12-29): SUCCESS — browser JavaScript syntax checks and complete server suite; deterministic dual-element palette assertions passed. No production migration, deployment, merge, or Android device test.
+
+
+## Dual-element hybrid verification (2026-12-29)
+- GitHub Actions run #232: SUCCESS — complete browser syntax and server test suite on commit `6f072a496037ab17a1dc9b8f765f53cbabca2167`. The phenotype suite verifies Fire/Nature hybrids use a Fire primary palette and Nature secondary palette deterministically.
+- Existing hybrid parent-color inheritance, two-generation lineage, server state exposure, and bilingual collection UI remain covered by run #227 and subsequent successful suite runs.
+- Telegram Android WebView visual/performance testing and production deployment remain NOT TESTED / NOT RUN.
