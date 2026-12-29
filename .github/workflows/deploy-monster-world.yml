@@ -29,7 +29,7 @@ jobs:
           node --check monster-world/client/features.js
           node --check monster-world/client/scene3d.js
           node --check monster-world/client/effects.js
-          node -e 'const fs=require("node:fs");const html=fs.readFileSync("monster-world/client/index.html","utf8");const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());if(!scripts.length)throw new Error("No inline app script found");fs.writeFileSync("/tmp/monster-world-inline.js",scripts.at(-1));'
+          node -e 'const fs=require("node:fs");const html=fs.readFileSync("monster-world/client/index.html","utf8");const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)</script>/gi)].map(m=>m[1]).filter(x=>x.trim());if(!scripts.length)throw new Error("No inline app script found");fs.writeFileSync("/tmp/monster-world-inline.js",scripts.at(-1));'
           node --check /tmp/monster-world-inline.js
       - name: Run complete server test suite
         working-directory: monster-world/server
