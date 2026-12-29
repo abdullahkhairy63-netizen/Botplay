@@ -1,6 +1,7 @@
 // Milestone 3: breeding (documented odds), genetics, evolution + branches, ascension, training center. All writes = one atomic batch.
 import { GameError, atomicWith } from "./service.js";
 import { RARITIES, rngFrom, randSeed, rollBp, addXp, levelCap, happinessNow, PERSONALITIES } from "./engine.js";
+import { inheritPhenotype } from "./phenotype.js";
 
 const uid = () => crypto.randomUUID(), ELEMENTS = ["Fire", "Water", "Earth", "Air", "Electric", "Ice", "Nature", "Shadow", "Light", "Arcane"];
 const SLOT = (table, cap) => `(SELECT MIN(n) FROM (SELECT 1 n UNION SELECT 2 UNION SELECT 3) WHERE n <= ${cap} AND n NOT IN (SELECT slot FROM ${table} WHERE user_id = ?1 AND done = 0))`;
@@ -42,13 +43,14 @@ export function createProgression(db, { species, recipes = [], evolutions = [] }
       const genes = { vigor: gene(A.gene_vigor, B.gene_vigor), might: gene(A.gene_might, B.gene_might), guard: gene(A.gene_guard, B.gene_guard), swift: gene(A.gene_swift, B.gene_swift) };
       const personality = rng() < 0.7 ? [A, B][Math.floor(rng() * 2)].personality : PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)];
       const hue = clamp(Math.round((A.hue + B.hue) / 2) + Math.floor(rng() * 17) - 8, -30, 30), shiny = rng() < (A.shiny && B.shiny ? 0.1 : A.shiny || B.shiny ? 0.03 : 0.01) ? 1 : 0;
+      const phenotype = inheritPhenotype(seed + ":offspring", A, B, genes, sp.el);
       const tier = Math.max(rIdx(bySp[A.species_id].r), rIdx(bySp[B.species_id].r)) + 1, gold = 300 * tier, essence = 2 * tier, eid = uid(), ready = now + INCUBATION[sp.r] * 3600;
       const cd = m => now + Math.min(72, 12 * (m.breed_count + 1)) * 3600;
       const st = [...spend(userId, "gold", gold), ledger(userId, "gold", -gold, "breed", eid, now), ...spend(userId, "essence", essence), ledger(userId, "essence", -essence, "breed", eid, now)];
       for (const m of [A, B]) st.push(db.prepare("INSERT INTO breed_guard (monster_id,n) VALUES (?,?)").bind(m.id, m.breed_count + 1),
         db.prepare("UPDATE monsters SET breed_count = breed_count + 1, breed_ready_at = ? WHERE id = ? AND owner_id = ?").bind(cd(m), m.id, userId));
       st.push(db.prepare("INSERT INTO eggs (id,owner_id,egg_type,ready_at,slot,created_at,parent_a,parent_b,sealed) VALUES (?2,?1,'bred',?3,(SELECT MIN(n) FROM (SELECT 1 n UNION SELECT 2) WHERE n NOT IN (SELECT slot FROM eggs WHERE owner_id = ?1 AND hatched = 0)),?4,?5,?6,?7)")
-        .bind(userId, eid, ready, now, a, b, JSON.stringify({ seed, species: sid, genes, personality, hue, shiny })),
+        .bind(userId, eid, ready, now, a, b, JSON.stringify({ seed, species: sid, genes, personality, hue, shiny, phenotype })),
         db.prepare("INSERT INTO breeding_log (owner_id,parent_a,parent_b,egg_id,seed,result_species,result_rarity,created_at) VALUES (?,?,?,?,?,?,?,?)").bind(userId, a, b, eid, seed, sid, sp.r, now));
       return atomic(userId, key, { eggId: eid, readyAt: ready, cost: { gold, essence } }, st, now);   // the species stays sealed until the egg hatches
     },
