@@ -121,5 +121,8 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - GitHub Actions run #205 (2026-12-28): SUCCESS — browser JavaScript syntax check and the complete server test suite, including persisted expedition phenotypes and the new deterministic phenotype test.
 - This is the first individual-creature visual genome slice. Parental inheritance, mutation breeding, extra appendage geometry, and a genuinely new combat species catalog remain follow-up work.
 - Feature branch only: no production migration, deployment, merge, or Telegram Android device test.
+- Breeding now inherits the parents' persisted phenotype: offspring receive blended body/head size, wing span, tail length, spike count, and inherited color/pattern choices, with bounded mutation chances. The phenotype is sealed in the bred egg at breeding time, then persisted on hatch; regular eggs also receive a generated phenotype. The state endpoint exposes phenotype_json for the client renderer.
+- Progression tests now cover parent phenotype inheritance, mutation bounds, sealed egg transfer, hatch persistence, and state exposure.
+
 
 
