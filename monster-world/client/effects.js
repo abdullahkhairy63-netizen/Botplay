@@ -21,7 +21,7 @@
     if(kind==="impact"&&els.length){els.forEach((el,i)=>tone(frequencies[el]||330,now+i*.025,.19,i?"triangle":"sawtooth",.055, -65));tone(90,now,.14,"sine",.035,-35);return}
     if(kind==="attack"){tone(220,now,.12,"triangle",.035,170);return}
     if(kind==="support"){tone(440,now,.15,"sine",.035,220);tone(660,now+.07,.19,"sine",.025,120);return}
-    const patterns={tap:[[420,0,.045]],feed:[[330,0,.08],[495,.06,.09]],coin:[[660,0,.08],[880,.07,.12]],hatch:[[260,0,.12],[390,.11,.13],[590,.23,.2]],start:[[180,0,.12],[260,.1,.14]],victory:[[392,0,.13],[523,.12,.15],[659,.25,.2],[784,.38,.25]],defeat:[[330,0,.14],[247,.13,.17],[165,.29,.25]]};
+    const patterns={tap:[[420,0,.045]],feed:[[330,0,.08],[495,.06,.09]],coin:[[660,0,.08],[880,.07,.12]],hatch:[[260,0,.12],[390,.11,.13],[590,.23,.2]],breed:[[294,0,.1],[392,.1,.12],[587,.2,.18]],magic:[[523,0,.1],[698,.1,.16]],start:[[180,0,.12],[260,.1,.14]],victory:[[392,0,.13],[523,.12,.15],[659,.25,.2],[784,.38,.25]],defeat:[[330,0,.14],[247,.13,.17],[165,.29,.25]]};
     (patterns[kind]||patterns.tap).forEach(([f,delay,dur])=>tone(f,now+delay,dur,"triangle",.04,kind==="defeat"?-20:0));
   }
   function impact(elements=[]){
@@ -34,6 +34,6 @@
   }
   function syncButton(){const b=document.querySelector("#sound");if(!b)return;b.textContent=enabled?"🔊":"🔇";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"Mute game sounds":"Enable game sounds");b.title=enabled?"Sound on":"Sound off"}
   function toggle(){enabled=!enabled;localStorage.setItem("mw_sound",enabled?"on":"off");syncButton();if(enabled)play("tap")}
-  document.addEventListener("DOMContentLoaded",syncButton);syncButton();
+  document.addEventListener("DOMContentLoaded",syncButton);document.addEventListener("pointerdown",()=>{if(enabled)context()},{once:true,passive:true});syncButton();
   window.MWFX={play,impact,toggle,syncButton,isEnabled:()=>enabled};
 })();
