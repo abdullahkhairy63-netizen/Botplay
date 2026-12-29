@@ -199,8 +199,8 @@
     try{
       const a=b.dataset.x, id=b.dataset.id;
       if(a==="cosmos-next"||a==="cosmos-prev"){worldIndex=Math.max(0,worldIndex+(a==="cosmos-next"?1:-1));await load();return;}
-      if(a==="explore-start"){await window.MW.act("exploration/start",{zoneId:b.dataset.zone,monsterId:$("#mw-expedition-monster")?.value,worldIndex});await load();return;}
-      if(a==="explore-claim"){await window.MW.act("exploration/claim",{runId:id});await load();return;}
+      if(a==="explore-start"){await window.MW.act("exploration/start",{zoneId:b.dataset.zone,monsterId:$("#mw-expedition-monster")?.value,worldIndex});window.MWFX?.play("start");await load();return;}
+      if(a==="explore-claim"){await window.MW.act("exploration/claim",{runId:id});window.MWFX?.play("coin");await load();return;}
       if(a==="evolve")await window.MW.act("monster/evolve",{monsterId:id,path:b.dataset.path});
       if(a==="ascend")await window.MW.act("monster/ascend",{monsterId:id});
       if(a==="harvest")await window.MW.act("farm/harvest",{});
@@ -227,9 +227,9 @@
         await window.MW.act("island/move",{id:b.dataset.id,x:Number(b.dataset.x),y:Number(b.dataset.y),rot:Number(b.dataset.rot)});
         selectedPlacementId=String(b.dataset.id);
       }
-      if(a==="breed")await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});
+      if(a==="breed"){await window.MW.act("breed",{a:$("#fx-a").value,b:$("#fx-b").value});window.MWFX?.play("breed");}
       if(a==="train-start")await window.MW.act("training/start",{monsterId:$("#fx-trainee").value,element:$("#fx-element").value});
-      if(a==="train-collect")await window.MW.act("training/collect",{jobId:id});
+      if(a==="train-collect"){await window.MW.act("training/collect",{jobId:id});window.MWFX?.play("magic");}
       await window.MW.refresh();await load();
     }catch(err){window.MW.toast(err.error||err.message||"Action failed");b.disabled=false}
   });
