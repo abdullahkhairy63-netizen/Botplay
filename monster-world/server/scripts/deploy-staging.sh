@@ -19,7 +19,7 @@ if [ "$HAS" = "0" ]; then
   wrangler d1 execute monster-world-staging --remote --env staging --file=../db/seed.sql
 else echo ">> staging DB already initialised: leaving data untouched"; fi
 EXIST=$(wrangler secret list --env staging 2>/dev/null || true)
-for S in BOT_TOKEN SESSION_SECRET; do echo "$EXIST" | grep -q "\"$S\"" || { echo ">> set secret $S (use the existing @Dictator6bot token for BOT_TOKEN (this Worker does not setWebhook))"; wrangler secret put "$S" --env staging; }; done
+for S in BOT_TOKEN SESSION_SECRET; do echo "$EXIST" | grep -q "\"$S\"" || { echo ">> set secret $S (use a dedicated staging BOT_TOKEN)"; wrangler secret put "$S" --env staging; }; done
 if echo "$EXIST" | grep -q '"DEV_KEY"'; then read -rsp ">> DEV_KEY already set. Type it again for the smoke test (or leave empty to skip): " DK; echo
 else read -rsp ">> choose a long random DEV_KEY (staging smoke-test password): " DK; echo; printf %s "$DK" | wrangler secret put DEV_KEY --env staging; fi
 echo ">> deploying to STAGING"; wrangler deploy --env staging
