@@ -162,3 +162,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - GitHub Actions run #227: SUCCESS on commit `ad665fe458d45698296396bc70f62b94e929434c` — browser syntax checks and full server test suite. Regression assertions verify parent IDs survive hatch, first-generation offspring are generation 1, descendants become generation 2, hybrid flag is reported, and lineage appears in authenticated state.
 - Collection UI now renders parent species names and hybrid marker. No schema migration was required because parent_a, parent_b, and generation were already present in the schema.
 - No Telegram Android visual test, production D1 migration, production deployment, or merge to main.
+
+
+## Dual-element hybrid phenotypes (2026-12-29)
+- DUCS procedural-materials and world/creature-generation guidance applied: hybrid phenotypes now generate their primary skin color from the first element palette and their secondary markings from the second element palette.
+- Both ordinary hatch fallback and breeding inheritance fallback receive the species' second element, preserving deterministic seed-based appearance. Parent colors and patterns continue to participate in inheritance.
+- Added deterministic tests that a Fire/Nature hybrid receives a Fire primary color and Nature secondary color. No new dependencies or schema changes.
+- CI verification pending; no production migration, deployment, merge, or Android device test.
