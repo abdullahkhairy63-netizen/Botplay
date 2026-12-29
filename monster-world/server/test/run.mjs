@@ -206,6 +206,22 @@ await test("battle status effects: stun skips a turn, poison ticks, and shields 
   const ally=mk("ally","Water",1),enemy2=mk("enemy2","Fire",1);
   const tb=newBattle("team-shield",[teamWard,ally],[enemy2]);step(tb,"team_ward");assert.ok(teamWard.hp>60);assert.equal(ally.shield,10);
 });
+await test("dual-element hybrids receive normal elemental skill attunement from either inherited element",()=>{
+  const hybridSpecies={id:"test_hybrid",en:"Test Hybrid",el:"Fire",el2:"Nature",r:"Common",s:[30,20,15,10],ab:["Ember Dash","Leaf Whip"]};
+  const genes={id:"hybrid",level:10,stage:1,gene_vigor:15,gene_might:15,gene_guard:15,gene_swift:15};
+  const hybrid=makeUnit(hybridSpecies,genes,abilities);
+  assert.equal(hybrid.el,"Fire");assert.equal(hybrid.el2,"Nature");
+  const mono=makeUnit({...hybridSpecies,id:"test_mono",el2:null,ab:["Leaf Whip"]},{...genes,id:"mono"},abilities);
+  const target=()=>({id:"target",name:"Target",el:"Air",spd:1,atk:1,def:20,hp:1000,maxhp:1000,abil:[],cd:{},shield:0,burn:0,statuses:{}});
+  const hybridBattle=newBattle("hybrid-attunement",[hybrid],[target()]);
+  const monoBattle=newBattle("hybrid-attunement",[mono],[target()]);
+  const hybridLog=step(hybridBattle,"leaf_whip").find(x=>x.who==="p");
+  const monoLog=step(monoBattle,"leaf_whip").find(x=>x.who==="p");
+  assert.ok(hybridLog.dmg>monoLog.dmg,"second-element skill should receive the existing 20% STAB bonus");
+  assert.equal(hybridLog.em,monoLog.em,"attunement must not alter elemental matchup");
+  assert.equal(hybrid.abil.find(a=>a.id==="leaf_whip").el,"Nature");
+});
+
 await test("team synergy scales with distinct elements and remains deterministic",()=>{
   const mk=(id,el)=>({id,name:id,el,spd:10,atk:100,def:100,hp:100,maxhp:100,abil:[],cd:{},shield:0,statuses:{}});
   const two=[mk("a","Fire"),mk("b","Water")],three=[mk("a","Fire"),mk("b","Water"),mk("c","Nature")];
