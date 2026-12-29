@@ -195,3 +195,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - No database migration, new dependency, economy change, or production action.
 
 - GitHub Actions run #241 (2026-12-29): SUCCESS — browser JavaScript syntax and full server suite. The combat regression explicitly confirms a Fire/Nature hybrid receives the existing 20% attunement on its Nature skill, while elemental matchup remains unchanged. HTTP 21/21, island 12/12, M1 8/8, progression 9/9, plus procedural, exploration, and phenotype suites passed.
+
+
+## Hybrid elements in battle HUD (2026-12-29)
+- Battle API snapshots now include each unit optional secondary element (`el2`) for both player and enemy fighters; battle history preserves the same display field.
+- The live battle HUD renders primary and secondary element badges together with compact elemental symbols, and battle history lists player-team element identities. Single-element units show one badge.
+- Added a serialization regression test for dual-element and single-element battle units. No combat values, economy, schema, or production state changed.
+- Pending: run GitHub Actions and inspect results; Telegram Android WebView rendering remains untested.
