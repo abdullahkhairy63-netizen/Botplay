@@ -191,7 +191,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
     async state(userId, now) {
       const [r, m, e, u] = await Promise.all([
         db.prepare("SELECT type, amount FROM resources WHERE user_id = ?").bind(userId).all(),
-        db.prepare("SELECT id,species_id,level,xp,stage,stars,satiety,satiety_ts,state,condition,personality,happiness,happy_ts,friendship,breed_count,breed_ready_at,phenotype_json FROM monsters WHERE owner_id = ? ORDER BY created_at").bind(userId).all(),
+        db.prepare("SELECT id,species_id,level,xp,stage,stars,satiety,satiety_ts,state,condition,personality,happiness,happy_ts,friendship,breed_count,breed_ready_at,phenotype_json,parent_a,parent_b,generation FROM monsters WHERE owner_id = ? ORDER BY created_at").bind(userId).all(),
         db.prepare("SELECT id,egg_type,ready_at,hatched FROM eggs WHERE owner_id = ? AND hatched = 0").bind(userId).all(),
         db.prepare("SELECT wild_energy, energy_ts FROM users WHERE id = ?").bind(userId).first()]);
       const energy = Math.min(30, u.wild_energy + Math.floor((now - u.energy_ts) / 1800) * 5);
@@ -216,13 +216,20 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       if (egg.egg_type === "bred") { const sl = JSON.parse(egg.sealed); seed = sl.seed; sp = bySp[sl.species]; g = sl.genes; pers = sl.personality; hue = sl.hue; shiny = sl.shiny; phenotype = sl.phenotype || null; }   // outcome was rolled and sealed at breeding time
       else { const [rarity, r0] = rollBp(EGGS[egg.egg_type].odds, rng); roll = r0; sp = pickSpecies(species, rarity, egg.chosen_element, rng); g = rollGenes(rng); pers = PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)]; hue = Math.floor(rng() * 61) - 30; shiny = rng() < 0.005 ? 1 : 0; }
       phenotype ||= generatePhenotype(seed + ":hatch-phenotype", g, sp.el);
+      const parentA=egg.parent_a&&egg.parent_b?egg.parent_a:null,parentB=egg.parent_a&&egg.parent_b?egg.parent_b:null;
+      let generation=0;
+      if(parentA&&parentB){
+        const parentRows=await db.prepare("SELECT id,generation FROM monsters WHERE owner_id=? AND id IN (?,?)").bind(userId,parentA,parentB).all();
+        generation=Math.max(0,...parentRows.results.map(row=>Number(row.generation)||0))+1;
+      }
       const mid = uid();
       const had = await db.prepare("SELECT 1 x FROM monsters WHERE owner_id = ? AND species_id = ?").bind(userId, sp.id).first();
-      const res = { monsterId: mid, species: sp.id, rarity: sp.r, personality: pers, hue, shiny: !!shiny, phenotype, newSpecies: !had };
+      const lineage={generation,parentA,parentB,isHybrid:!!sp.hybrid};
+      const res = { monsterId: mid, species: sp.id, rarity: sp.r, personality: pers, hue, shiny: !!shiny, phenotype, lineage, newSpecies: !had };
       return atomic(userId, key, res, [
         db.prepare("INSERT INTO hatch_log (egg_id,owner_id,egg_type,seed,roll,rarity,species_id,monster_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(eggId, userId, egg.egg_type, seed, roll, sp.r, sp.id, mid, now),
         db.prepare("UPDATE eggs SET hatched = 1 WHERE id = ? AND owner_id = ?").bind(eggId, userId),
-        db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny,phenotype_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(mid, userId, sp.id, g.vigor, g.might, g.guard, g.swift, now, egg.egg_type, now, now, pers, hue, shiny, JSON.stringify(phenotype)),
+        db.prepare("INSERT INTO monsters (id,owner_id,species_id,gene_vigor,gene_might,gene_guard,gene_swift,satiety_ts,origin,created_at,collect_ts,personality,hue,shiny,phenotype_json,parent_a,parent_b,generation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(mid, userId, sp.id, g.vigor, g.might, g.guard, g.swift, now, egg.egg_type, now, now, pers, hue, shiny, JSON.stringify(phenotype), parentA, parentB, generation),
         ...objectiveStatements(db,userId,"hatch",1,now),
       ], now);
     },
