@@ -216,3 +216,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added an expandable sound-settings control beside the mute button, with a 0–100% master-volume slider.
 - Master volume is synthesized into every effect and saved locally as `mw_volume`; the existing mute preference remains separate. Default volume is 65% for new installs.
 - Audio remains local Web Audio synthesis with no added assets, requests, or dependencies. Device playback and Telegram Android WebView behavior remain untested.
+
+
+## Elemental battle impact polish (2026-12-29)
+- Replaced the simple full-screen color flash with a short target-aware impact: an expanding shock ring, central hit core, and 12/16 lightweight elemental sparks. Hybrid attacks distribute sparks across both elemental palettes; the target's element colors the impact core.
+- Element-specific sound timbres now distinguish the attacker's elements (e.g. Fire sawtooth, Electric square, Water sine, Nature triangle) while preserving the saved master-volume and mute controls.
+- Effects are DOM/CSS and synthesized Web Audio only; no downloaded art/audio assets, dependencies, server changes, or schema migrations. Reduced-motion preference is respected.
+- GitHub Actions run #262 (2026-12-29): SUCCESS — browser syntax checks (including the main inline script and effects.js) and the complete server test suite. Telegram Android WebView visual/audio behavior remains untested.
