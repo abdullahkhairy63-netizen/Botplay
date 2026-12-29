@@ -25,13 +25,14 @@ export function inheritPhenotype(seed,parentA,parentB,genes={},element="Water"){
   const b=readParentPhenotype(parentB,String(seed)+":parent-b",{
     vigor:parentB.gene_vigor,might:parentB.gene_might,guard:parentB.gene_guard,swift:parentB.gene_swift
   },element);
+  let mutated=false;
   const trait=(key,min,max,mutation)=>{
     let value=(Number(a[key]??fallback[key])+Number(b[key]??fallback[key]))/2;
-    if(rng()<0.14)value+=(rng()<0.5?-1:1)*(0.025+rng()*mutation);
+    if(rng()<0.14){mutated=true;value+=(rng()<0.5?-1:1)*(0.025+rng()*mutation);}
     return Number(bounded(value,min,max).toFixed(3));
   };
   let spikes=Math.round((Number(a.spikeCount)||fallback.spikeCount)+(Number(b.spikeCount)||fallback.spikeCount))/2;
-  if(rng()<0.14)spikes+=(rng()<0.5?-1:1);
+  if(rng()<0.14){mutated=true;spikes+=(rng()<0.5?-1:1);}
   const pick=(x,y,z)=>{const r=rng();return r<.45?x:r<.9?y:z;};
   return {
     version:1,
@@ -44,6 +45,6 @@ export function inheritPhenotype(seed,parentA,parentB,genes={},element="Water"){
     secondaryColor:pick(a.secondaryColor||fallback.secondaryColor,b.secondaryColor||fallback.secondaryColor,fallback.secondaryColor),
     pattern:pick(a.pattern||fallback.pattern,b.pattern||fallback.pattern,fallback.pattern),
     seedTag:String(seed).slice(-8),
-    mutation:rng()<.14
+    mutation:mutated
   };
 }
