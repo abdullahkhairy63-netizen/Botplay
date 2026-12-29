@@ -123,6 +123,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Feature branch only: no production migration, deployment, merge, or Telegram Android device test.
 - Breeding now inherits the parents' persisted phenotype: offspring receive blended body/head size, wing span, tail length, spike count, and inherited color/pattern choices, with bounded mutation chances. The phenotype is sealed in the bred egg at breeding time, then persisted on hatch; regular eggs also receive a generated phenotype. The state endpoint exposes phenotype_json for the client renderer.
 - Progression tests now cover parent phenotype inheritance, mutation bounds, sealed egg transfer, hatch persistence, and state exposure.
+- GitHub Actions run #214 (2026-12-29): SUCCESS — browser JavaScript syntax check and complete server test suite; breeding/hatch phenotype inheritance tests passed with all existing progression, exploration, and combat suites.
 
 
 
