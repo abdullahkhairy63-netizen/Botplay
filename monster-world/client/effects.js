@@ -3,7 +3,7 @@
 (() => {
   const frequencies={Fire:196,Water:392,Nature:294,Earth:130,Air:523,Electric:784,Ice:659,Shadow:110,Light:880,Arcane:494};
   const colors={Fire:"#f06432",Water:"#35a9e8",Nature:"#58b85b",Earth:"#a77a4e",Air:"#a8e8dc",Electric:"#f2d34b",Ice:"#a6e6ff",Shadow:"#7654a8",Light:"#fff0a8",Arcane:"#c65bd8"};
-  let enabled=localStorage.getItem("mw_sound")!=="off",ctx=null;
+  let enabled=localStorage.getItem("mw_sound")!=="off",volume=Math.max(0,Math.min(1,Number(localStorage.getItem("mw_volume")??"0.65"))),ctx=null;
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   function context(){if(!AudioCtx)return null;if(!ctx)ctx=new AudioCtx();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx}
   function tone(freq,start,duration,type="sine",volume=.045,slide=0){
@@ -11,7 +11,7 @@
     const osc=c.createOscillator(),gain=c.createGain(),filter=c.createBiquadFilter();
     osc.type=type;osc.frequency.setValueAtTime(freq,start);if(slide)osc.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),start+duration);
     filter.type="lowpass";filter.frequency.setValueAtTime(2600,start);
-    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*volume),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
     osc.connect(filter);filter.connect(gain);gain.connect(c.destination);osc.start(start);osc.stop(start+duration+.025);
   }
   function play(kind="tap",elements=[]){
@@ -32,8 +32,9 @@
     flash.style.background="radial-gradient(circle at 28% 45%, "+c1+"88, transparent 48%),radial-gradient(circle at 72% 55%, "+c2+"88, transparent 48%)";
     host.appendChild(flash);setTimeout(()=>flash.remove(),520);
   }
-  function syncButton(){const b=document.querySelector("#sound");if(!b)return;b.textContent=enabled?"🔊":"🔇";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"Mute game sounds":"Enable game sounds");b.title=enabled?"Sound on":"Sound off"}
+  function syncButton(){const b=document.querySelector("#sound");if(b){b.textContent=enabled?"🔊":"🔇";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"Mute game sounds":"Enable game sounds");b.title=enabled?"Sound on":"Sound off"}const slider=document.querySelector("#sound-volume");if(slider)slider.value=String(Math.round(volume*100));const value=document.querySelector("#sound-volume-value");if(value)value.textContent=Math.round(volume*100)+"%"}
+  function setVolume(value){volume=Math.max(0,Math.min(1,Number(value)/100));localStorage.setItem("mw_volume",String(volume));syncButton()}
   function toggle(){enabled=!enabled;localStorage.setItem("mw_sound",enabled?"on":"off");syncButton();if(enabled)play("tap")}
   document.addEventListener("DOMContentLoaded",syncButton);document.addEventListener("pointerdown",()=>{if(enabled)context()},{once:true,passive:true});syncButton();
-  window.MWFX={play,impact,toggle,syncButton,isEnabled:()=>enabled};
+  window.MWFX={play,impact,toggle,syncButton,setVolume,getVolume:()=>Math.round(volume*100),isEnabled:()=>enabled};
 })();
