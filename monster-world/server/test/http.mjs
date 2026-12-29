@@ -20,4 +20,23 @@ env.DEV_AUTH = "0"; [s] = await call("auth", { body: { dev: { id: 1, name: "x" }
 [s, j] = await call("egg/buy", { body: { type: "mystic" } }, tok); t("mystic egg unaffordable (150 gems vs 25) -> 400", s === 400 && j.error === "insufficient_resources");
 [s, j] = await call("data"); t("public data lists egg odds", j.eggs.wild.odds.Common === 7000); t("public data exposes farm/build unlock catalog", Array.isArray(j.crops) && !!j.unlocks.training_center && Array.isArray(j.buildingLevels));
 [s, j] = await call("training/jobs", {}, tok); t("training jobs endpoint is authenticated and returns a list", s === 200 && Array.isArray(j.jobs));
+[s] = await call("cosmos?index=123"); t("procedural cosmos endpoint rejects unauthenticated access", s === 401);
+[s, j] = await call("cosmos?index=123", {}, tok); const world = j;
+t("procedural cosmos endpoint returns seeded terrain and life", s === 200 && world.index === 123 && world.terrain.heightMap.length === world.terrain.width * world.terrain.height && world.creatures.length === 3);
+[s, j] = await call("cosmos?index=123", {}, tok); t("procedural cosmos endpoint reproduces the same world address", s === 200 && j.seed === world.seed && j.name === world.name);
+const [authStatus, explorerAuth] = await call("auth", { body: { dev: { id: 44, name: "Expedition Tester" }, devKey: "dk", element: "Fire" } });
+const explorerToken = explorerAuth.token;
+[s, j] = await call("state", {}, explorerToken);
+const starterEgg = j.eggs[0].id;
+[s, j] = await call("egg/hatch", { body: { eggId: starterEgg } }, explorerToken);
+[s, j] = await call("state", {}, explorerToken);
+const expeditionMonster = j.monsters[0].id;
+[s, j] = await call("exploration", {}, explorerToken);
+t("exploration board returns zones and available monsters", s === 200 && j.zones.length >= 5 && j.availableMonsters.some(m => m.id === expeditionMonster));
+[s, j] = await call("exploration/start", { body: { zoneId: "verdant_basin", monsterId: expeditionMonster, worldIndex: 123 } }, explorerToken);
+const expeditionId = j.runId;
+t("expedition starts and returns server ready time", s === 200 && !!expeditionId && j.readyAt > j.startedAt);
+[s, j] = await call("exploration/claim", { body: { runId: expeditionId } }, explorerToken);
+t("expedition claim before ready is rejected", s === 409 && j.error === "not_ready");
+
 console.log(`${ok}/${ok} HTTP tests passed`);

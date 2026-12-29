@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { generateWorld, WORLD_COUNT } from "../src/procedural.js";
+const a=generateWorld("player-a",42),b=generateWorld("player-a",42),c=generateWorld("player-a",43);
+assert.deepEqual(a,b,"same world address must reproduce identical terrain and life");
+assert.notDeepEqual(a.terrain.heightMap,c.terrain.heightMap,"different address should generate different terrain");
+assert.equal(WORLD_COUNT,4294967296);
+assert.equal(a.terrain.heightMap.length,a.terrain.width*a.terrain.height);
+assert.equal(a.terrain.biomeMap.length,a.terrain.width*a.terrain.height);
+assert.ok(a.terrain.heightMap.every(x=>x>=0&&x<=255));
+assert.ok(a.creatures.length===3&&a.creatures.every(x=>x.name&&x.form&&x.element));
+assert.ok(a.worldAddress.length>0);
+console.log("PASS - procedural cosmos deterministic, bounded, and populated");

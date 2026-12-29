@@ -160,7 +160,8 @@ CREATE TABLE monsters (
   breed_ready_at INTEGER NOT NULL DEFAULT 0,
   origin      TEXT NOT NULL,                           -- egg type / trade / event
   created_at  INTEGER NOT NULL,
-  version     INTEGER NOT NULL DEFAULT 1
+  version     INTEGER NOT NULL DEFAULT 1,
+  phenotype_json TEXT
 );
 CREATE INDEX idx_monsters_owner ON monsters(owner_id, state);
 CREATE INDEX idx_monsters_species ON monsters(owner_id, species_id);
@@ -232,7 +233,7 @@ CREATE TABLE expedition_monsters (expedition_id TEXT NOT NULL REFERENCES expedit
 
 -- ───────────── BATTLES ─────────────
 CREATE TABLE battles (
-  id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('wild','pvp','territory','boss','clan_war','tournament')),
+  id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK (mode IN ('wild','arena','arena_3v3','pvp','territory','boss','clan_war','tournament')),
   attacker_id TEXT NOT NULL, defender_ref TEXT,         -- user id / clan id / wild spawn id
   seed TEXT NOT NULL, state TEXT NOT NULL,              -- JSON battle state (server only)
   turn INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','won','lost','draw','abandoned')),
@@ -347,3 +348,88 @@ CREATE TABLE training_jobs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, monster_
 CREATE UNIQUE INDEX uq_train_slot ON training_jobs(user_id, slot) WHERE done = 0;
 CREATE TABLE training_daily (monster_id TEXT NOT NULL, day INTEGER NOT NULL, xp INTEGER NOT NULL CHECK (xp BETWEEN 0 AND 300), PRIMARY KEY (monster_id, day)) WITHOUT ROWID;
 CREATE TABLE monster_affinity (monster_id TEXT NOT NULL, element TEXT NOT NULL, points INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (monster_id, element)) WITHOUT ROWID;
+
+
+-- Monthly Arena seasons. All-time medals remain in resources; seasonal points reset by UTC month key.
+CREATE TABLE IF NOT EXISTS arena_season_scores (
+  season_key TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (season_key, user_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_arena_season_rank ON arena_season_scores(season_key, points DESC, updated_at);
+
+CREATE TABLE IF NOT EXISTS arena_season_claims (
+  season_key TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rank INTEGER NOT NULL CHECK (rank BETWEEN 1 AND 3),
+  claimed_at INTEGER NOT NULL,
+  PRIMARY KEY (season_key, user_id)
+) WITHOUT ROWID;
+
+
+-- Daily/weekly missions and lifetime achievements.
+CREATE TABLE IF NOT EXISTS player_objectives (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  objective_type TEXT NOT NULL CHECK (objective_type IN ('daily','weekly','achievement')),
+  period_key TEXT NOT NULL,
+  objective_id TEXT NOT NULL,
+  progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0),
+  target INTEGER NOT NULL CHECK (target > 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, objective_type, period_key, objective_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_objectives_period ON player_objectives(user_id, objective_type, period_key);
+CREATE TABLE IF NOT EXISTS objective_claims (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  objective_type TEXT NOT NULL CHECK (objective_type IN ('daily','weekly','achievement')),
+  period_key TEXT NOT NULL,
+  objective_id TEXT NOT NULL,
+  claimed_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, objective_type, period_key, objective_id)
+) WITHOUT ROWID;
+
+
+-- Daily login streaks. Claims are unique per UTC day and rewards are stored with the claim.
+CREATE TABLE IF NOT EXISTS login_streak (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_claim_day TEXT NOT NULL,
+  current_streak INTEGER NOT NULL DEFAULT 0 CHECK (current_streak >= 0),
+  best_streak INTEGER NOT NULL DEFAULT 0 CHECK (best_streak >= 0),
+  total_claims INTEGER NOT NULL DEFAULT 0 CHECK (total_claims >= 0),
+  updated_at INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS login_claims (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  claim_day TEXT NOT NULL,
+  streak_day INTEGER NOT NULL CHECK (streak_day > 0),
+  gold_reward INTEGER NOT NULL DEFAULT 0 CHECK (gold_reward >= 0),
+  gems_reward INTEGER NOT NULL DEFAULT 0 CHECK (gems_reward >= 0),
+  evo_mat_reward INTEGER NOT NULL DEFAULT 0 CHECK (evo_mat_reward >= 0),
+  claimed_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, claim_day)
+) WITHOUT ROWID;
+
+
+-- Procedural world expeditions. A player may run one expedition at a time; claims are one-shot.
+CREATE TABLE IF NOT EXISTS exploration_runs (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  monster_id TEXT NOT NULL REFERENCES monsters(id),
+  world_index INTEGER NOT NULL CHECK (world_index BETWEEN 0 AND 4294967295),
+  zone_id TEXT NOT NULL,
+  seed TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','claimed','cancelled')),
+  started_at INTEGER NOT NULL,
+  ready_at INTEGER NOT NULL,
+  claimed_at INTEGER,
+  result_json TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_exploration_active_user ON exploration_runs(user_id) WHERE status='active';
+CREATE INDEX IF NOT EXISTS idx_exploration_history ON exploration_runs(user_id,started_at DESC);
+CREATE TABLE IF NOT EXISTS exploration_claims (
+  run_id TEXT PRIMARY KEY REFERENCES exploration_runs(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  claimed_at INTEGER NOT NULL
+) WITHOUT ROWID;

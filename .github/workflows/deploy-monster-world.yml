@@ -1,0 +1,59 @@
+name: Deploy MONSTER WORLD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "monster-world/**"
+      - ".github/workflows/deploy-monster-world.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monster-world-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check monster-world/client/features.js
+          node --check monster-world/client/scene3d.js
+          node --check monster-world/client/effects.js
+          node -e 'const fs=require("node:fs");const html=fs.readFileSync("monster-world/client/index.html","utf8");const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());if(!scripts.length)throw new Error("No inline app script found");fs.writeFileSync("/tmp/monster-world-inline.js",scripts.at(-1));'
+          node --check /tmp/monster-world-inline.js
+      - name: Run complete server test suite
+        working-directory: monster-world/server
+        run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Cloudflare deployment credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing GitHub Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing GitHub Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+      - name: Apply additive production D1 migrations
+        working-directory: monster-world/server
+        run: npx --yes wrangler@4 d1 migrations apply monster-world --remote
+      - name: Deploy Worker and Mini App assets
+        working-directory: monster-world/server
+        run: npx --yes wrangler@4 deploy

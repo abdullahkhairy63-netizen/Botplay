@@ -12,14 +12,14 @@ if grep -q PUT_STAGING_ID_HERE wrangler.toml; then
   [ -n "$ID" ] || { echo "Could not read database_id. Paste it over PUT_STAGING_ID_HERE in wrangler.toml, then rerun."; exit 1; }
   sed -i.bak "s/PUT_STAGING_ID_HERE/$ID/" wrangler.toml && echo ">> wrote staging database_id into wrangler.toml (backup: wrangler.toml.bak)"
 fi
-HAS=$(wrangler d1 execute monster-world-staging --remote --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name='users'" | grep -c '"users"' || true)
+HAS=$(wrangler d1 execute monster-world-staging --remote --env staging --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name='users'" | grep -c '"users"' || true)
 if [ "$HAS" = "0" ]; then
   echo ">> empty staging DB: loading schema + seed"
-  wrangler d1 execute monster-world-staging --remote --file=../db/schema.sql
-  wrangler d1 execute monster-world-staging --remote --file=../db/seed.sql
+  wrangler d1 execute monster-world-staging --remote --env staging --file=../db/schema.sql
+  wrangler d1 execute monster-world-staging --remote --env staging --file=../db/seed.sql
 else echo ">> staging DB already initialised: leaving data untouched"; fi
 EXIST=$(wrangler secret list --env staging 2>/dev/null || true)
-for S in BOT_TOKEN SESSION_SECRET; do echo "$EXIST" | grep -q "\"$S\"" || { echo ">> set secret $S (use a SEPARATE TEST bot token for BOT_TOKEN)"; wrangler secret put "$S" --env staging; }; done
+for S in BOT_TOKEN SESSION_SECRET; do echo "$EXIST" | grep -q "\"$S\"" || { echo ">> set secret $S (use a dedicated staging BOT_TOKEN)"; wrangler secret put "$S" --env staging; }; done
 if echo "$EXIST" | grep -q '"DEV_KEY"'; then read -rsp ">> DEV_KEY already set. Type it again for the smoke test (or leave empty to skip): " DK; echo
 else read -rsp ">> choose a long random DEV_KEY (staging smoke-test password): " DK; echo; printf %s "$DK" | wrangler secret put DEV_KEY --env staging; fi
 echo ">> deploying to STAGING"; wrangler deploy --env staging

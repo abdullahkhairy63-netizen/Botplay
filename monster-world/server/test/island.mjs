@@ -30,6 +30,41 @@ await test("construction: island-level gate, 2 builders, one upgrade per buildin
   await Promise.all(Array.from({ length: 5 }, () => i.view(u, a.endsAt + 5)));                    // 5 parallel settles
   const v = await i.view(u, a.endsAt + 5); assert.equal(v.buildings.farm, 2); assert.equal(v.islandXp, 50 + 80 * 1 + (v.buildings.hatchery === 2 ? 80 : 0)); assert.equal(v.plotCount, 9); });
 
+await test("mine: starts after construction, accrues capped gold, and parallel claims pay once", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 41);
+  await db.prepare("UPDATE users SET xp=200 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000);
+  assert.equal((await i.view(u, T0)).mine.level, 0);
+  const job = await i.build(u, { building:"mine", x:5, y:5, key:k() }, T0);
+  assert.equal((await i.view(u, job.endsAt - 1)).mine.level, 0);
+  assert.equal((await i.view(u, job.endsAt)).mine.pendingGold, 0);
+  const at = job.endsAt + 7200;
+  assert.equal((await i.view(u, at)).mine.pendingGold, 20);
+  const results = await Promise.all(Array.from({length:10}, () => i.collectMine(u, {key:k()}, at).then(()=>"ok",e=>e.code)));
+  assert.equal(results.filter(x=>x==="ok").length, 10);
+  assert.equal((await db.prepare("SELECT COALESCE(SUM(delta),0) n FROM ledger WHERE user_id=? AND reason='mine_collect'").bind(u).first()).n, 20);
+  assert.equal((await i.view(u, at)).mine.pendingGold, 0);
+  assert.equal(await err(i.collectMine(u, {key:k()}, at)), "nothing_ready");
+  assert.equal(await gold(db,u), 5000 - 700 + 20);
+  assert.equal((await i.view(u, at + 100 * 3600)).mine.pendingGold, 80);
+});
+
+await test("laboratory: crafts evolution material atomically and prevents parallel overspending", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 42);
+  await db.prepare("UPDATE users SET xp=450 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000); await setRes(db, u, "essence", 5);
+  assert.equal(await err(i.craftEvoMaterial(u, {key:k()}, T0)), "building_required");
+  const job = await i.build(u, {building:"laboratory",x:5,y:5,key:k()}, T0);
+  await i.view(u, job.endsAt);
+  assert.equal((await i.view(u, job.endsAt)).laboratory.evoMatOutput, 1);
+  const results = await Promise.all(Array.from({length:6}, () => i.craftEvoMaterial(u, {key:k()}, job.endsAt).then(()=>"ok",e=>e.code)));
+  assert.equal(results.filter(x=>x==="ok").length, 1);
+  assert.equal(results.filter(x=>x==="insufficient_resources").length, 5);
+  assert.equal((await g.state(u, job.endsAt)).resources.essence, 0);
+  assert.equal((await g.state(u, job.endsAt)).resources.evo_mat, 1);
+  assert.equal((await db.prepare("SELECT SUM(delta) n FROM ledger WHERE user_id=? AND reason='lab_craft' AND type='evo_mat'").bind(u).first()).n, 1);
+});
+
 await test("placement: collision, bounds, island-level unlocks, stock consumed only on success, atomic move, refund on remove", async () => { const { db, g, i } = await fresh(); const u = await mkUser(g, i, 5); await setRes(db, u, "gold", 5000);
   assert.equal(await err(i.placeDecor(u, { item: "oak_tree", x: 5, y: 5, key: k() }, T0)), "insufficient_resources");        // no stock yet
   await i.buyDecor(u, { item: "oak_tree", key: k() }, T0); await i.buyDecor(u, { item: "oak_tree", key: k() }, T0);
@@ -64,5 +99,24 @@ await test("personality effects: lazy hungers slower, greedy gets +20% favorite 
   await db.prepare("UPDATE monsters SET personality='greedy', satiety=50, satiety_ts=? WHERE id=?").bind(T0, m.id).run(); const f = await g.feed(u, { monsterId: m.id, key: k() }, T0); assert.equal(f.satietyGain, 12);
   const sp = data.species.find(s => s.id === "emberpup"), mm = { id: "a", level: 5, stage: 1, gene_vigor: 10, gene_might: 10, gene_guard: 10, gene_swift: 10 };
   assert.ok(makeUnit(sp, { ...mm, personality: "brave" }, []).atk > makeUnit(sp, { ...mm, personality: "playful" }, []).atk); });
+
+await test("market: requires construction, sells food packs atomically, respects warehouse capacity and gold", async () => {
+  const { db, g, i } = await fresh(); const u = await mkUser(g, i, 43);
+  await db.prepare("UPDATE users SET xp=800 WHERE id=?").bind(u).run();
+  await setRes(db, u, "gold", 5000);
+  assert.equal(await err(i.buyMarketFood(u, {food:"fruit",key:k()}, T0)), "building_required");
+  const job = await i.build(u, {building:"market",x:5,y:5,key:k()}, T0);
+  await i.view(u, job.endsAt);
+  const bought = await i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt);
+  assert.deepEqual(bought, {food:"fruit",amount:5,goldSpent:50});
+  assert.equal((await g.state(u, job.endsAt)).resources.food_fruit, 25);
+  assert.equal(await gold(db,u), 5000 - 600 - 50);
+  assert.equal(await err(i.buyMarketFood(u, {food:"unknown",key:k()}, job.endsAt)), "invalid_food");
+  await setRes(db,u,"food_fruit",98);
+  assert.equal(await err(i.buyMarketFood(u, {food:"fruit",key:k()}, job.endsAt)), "storage_full");
+  await setRes(db,u,"gold",1); await setRes(db,u,"food_grain",0);
+  assert.equal(await err(i.buyMarketFood(u, {food:"grain",key:k()}, job.endsAt)), "insufficient_resources");
+  assert.equal((await g.state(u,job.endsAt)).resources.food_grain,0);
+});
 
 done();

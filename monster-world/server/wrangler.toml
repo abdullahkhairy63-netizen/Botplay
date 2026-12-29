@@ -11,7 +11,24 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "monster-world"
 database_id = "33f01d26-297f-405d-9554-71653bb9a640"
+migrations_dir = "../db/migrations"
 
 # Required runtime secrets (add in Cloudflare Worker Settings; never commit values):
 # BOT_TOKEN
 # SESSION_SECRET
+
+# Isolated Telegram test deployment. The staging database ID is filled by
+# scripts/deploy-staging.sh after creating a new D1 database.
+[env.staging]
+name = "monster-world-staging"
+vars = { DEV_AUTH = "1" }
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "monster-world-staging"
+database_id = "PUT_STAGING_ID_HERE"
+
+[env.staging.assets]
+directory = "../client"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
