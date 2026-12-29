@@ -223,3 +223,9 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Element-specific sound timbres now distinguish the attacker's elements (e.g. Fire sawtooth, Electric square, Water sine, Nature triangle) while preserving the saved master-volume and mute controls.
 - Effects are DOM/CSS and synthesized Web Audio only; no downloaded art/audio assets, dependencies, server changes, or schema migrations. Reduced-motion preference is respected.
 - GitHub Actions run #262 (2026-12-29): SUCCESS — browser syntax checks (including the main inline script and effects.js) and the complete server test suite. Telegram Android WebView visual/audio behavior remains untested.
+
+## Staging deployment preparation (2026-12-29)
+- Added an explicit `monster-world-staging` Worker environment with its own D1 binding placeholder and copied static-assets binding; the production Worker continues to use only the existing `monster-world` D1 binding.
+- Updated the staging script's D1 execute commands to pass `--env staging`, preventing accidental use of the production environment for schema/seed operations.
+- No Cloudflare login, D1 creation, secret upload, Worker deployment, or Telegram test-bot setup has been performed from this workspace. Deployment remains pending the user's Cloudflare-authenticated machine and a separate test-bot token.
+- This is configuration preparation only; no production data or deployment was touched.
