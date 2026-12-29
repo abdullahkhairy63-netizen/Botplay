@@ -127,3 +127,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 
 
 
+
+## Visual morphology inheritance (2026-12-29)
+- Extended each procedural monster phenotype with deterministic horn, wing, and tail-tip morphologies: crown/swept/short/curved horns; broad/narrow/ragged wings; spade/fin/club tail tips.
+- Breeding now inherits those categorical traits from either parent or baseline phenotype, with a bounded 8% per-trait mutation chance; mutation flag includes categorical changes.
+- Babylon scene applies the categorical traits to actual horn, wing, and tail-tip meshes. Existing old phenotype records remain compatible through visual defaults.
+- Added deterministic generation/inheritance assertions for all morphology categories. Pending CI verification for this slice.
+- Feature branch only; no production migration, deployment, merge, or Telegram Android device testing.
