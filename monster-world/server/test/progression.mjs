@@ -26,11 +26,18 @@ await test("breeding: needs Breeding Center, valid parents, pays cost, seals out
   await db.prepare("UPDATE eggs SET hatched = 1 WHERE owner_id = ?").bind(u).run(); assert.ok(!(await err(p.breed(u, { a, b, key: k() }, T0 + 12 * 3600)))); assert.equal((await db.prepare("SELECT COUNT(*) c FROM breeding_log").first()).c, 2); });
 
 await test("bred egg hatches the sealed outcome with inherited genes/hue inside legal ranges; breeding is logged", async () => { const { db, g, p } = await fresh(); const u = await mk(g); await setRes(db, u, "gold", 5000); await setRes(db, u, "essence", 20); await bld(db, u, "breeding_center");
-  const a = await give(db, u, "emberpup", { hue: 30, shiny: 1 }), b = await give(db, u, "sproutle", { hue: -30 }); const e = await p.breed(u, { a, b, key: k() }, T0);
+  const a = await give(db, u, "emberpup", { hue: 30, shiny: 1 }), b = await give(db, u, "sproutle", { hue: -30 });
+  await db.prepare("UPDATE monsters SET phenotype_json=? WHERE id=?").bind(JSON.stringify({version:1,bodyScale:1.2,headScale:1.1,wingSpan:1.3,tailLength:1.4,spikeCount:5,primaryColor:"#ff3300",secondaryColor:"#aa2200",pattern:"striped"}),a).run();
+  await db.prepare("UPDATE monsters SET phenotype_json=? WHERE id=?").bind(JSON.stringify({version:1,bodyScale:.8,headScale:.9,wingSpan:.8,tailLength:.8,spikeCount:2,primaryColor:"#22aa44",secondaryColor:"#116633",pattern:"speckled"}),b).run();
+  const e = await p.breed(u, { a, b, key: k() }, T0);
   assert.equal(await err(g.hatch(u, { eggId: e.eggId, key: k() }, T0 + 60)), "not_ready"); const log = await db.prepare("SELECT result_species, seed FROM breeding_log WHERE egg_id=?").bind(e.eggId).first();
-  const h = await g.hatch(u, { eggId: e.eggId, key: k() }, e.readyAt); assert.equal(h.species, log.result_species); assert.ok(Object.keys(p.breedTable("emberpup", "sproutle")).includes(h.species));
+  const sealed = JSON.parse((await db.prepare("SELECT sealed FROM eggs WHERE id=?").bind(e.eggId).first()).sealed);
+  assert.ok(sealed.phenotype && sealed.phenotype.version===1); assert.ok(sealed.phenotype.bodyScale>=.85 && sealed.phenotype.bodyScale<=1.15);
+  const h = await g.hatch(u, { eggId: e.eggId, key: k() }, e.readyAt); assert.equal(h.species, log.result_species); assert.deepEqual(h.phenotype,sealed.phenotype); assert.ok(Object.keys(p.breedTable("emberpup", "sproutle")).includes(h.species));
   const m = await db.prepare("SELECT * FROM monsters WHERE id=?").bind(h.monsterId).first(); for (const x of ["vigor", "might", "guard", "swift"]) assert.ok(m["gene_" + x] >= 0 && m["gene_" + x] <= 31); assert.ok(m.hue >= -30 && m.hue <= 30);
-  assert.equal(JSON.parse((await db.prepare("SELECT sealed FROM eggs WHERE id=?").bind(e.eggId).first()).sealed).seed, log.seed); });
+  assert.deepEqual(JSON.parse(m.phenotype_json),sealed.phenotype);
+  assert.equal(JSON.parse((await db.prepare("SELECT sealed FROM eggs WHERE id=?").bind(e.eggId).first()).sealed).seed, log.seed);
+  assert.ok((await g.state(u,T0)).monsters.some(x=>x.id===h.monsterId&&x.phenotype_json)); });
 
 await test("hybrid species exist in the DB, hatch from sealed eggs, have stats and borrowed parent abilities", async () => { const { db, g } = await fresh(); const u = await mk(g); const id = crypto.randomUUID();
   await db.prepare("INSERT INTO eggs (id,owner_id,egg_type,ready_at,slot,created_at,sealed) VALUES (?,?, 'bred',?,2,?,?)").bind(id, u, T0, T0, JSON.stringify({ seed: "s", species: "cinderbloom", genes: { vigor: 10, might: 10, guard: 10, swift: 10 }, personality: "brave", hue: 5, shiny: 0 })).run();
