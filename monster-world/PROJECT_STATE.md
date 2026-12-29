@@ -210,3 +210,9 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added a persistent sound on/off control in the header. Audio context is created/resumed only after a user gesture, respecting mobile browser autoplay restrictions; sound preference is stored locally per device.
 - Dual-element attack impacts display a brief two-color flash using the monster's primary and secondary elemental palettes. Single-element impacts use one palette. The effect is CSS-based and does not add 3D rendering cost.
 - Integrated sounds with battle, hatch, feed, and collect actions. Pending validation: GitHub Actions browser syntax and full server test suite; Telegram Android WebView audio behavior remains untested.
+
+
+## Sound settings refinement (2026-12-29)
+- Added an expandable sound-settings control beside the mute button, with a 0–100% master-volume slider.
+- Master volume is synthesized into every effect and saved locally as `mw_volume`; the existing mute preference remains separate. Default volume is 65% for new installs.
+- Audio remains local Web Audio synthesis with no added assets, requests, or dependencies. Device playback and Telegram Android WebView behavior remain untested.
