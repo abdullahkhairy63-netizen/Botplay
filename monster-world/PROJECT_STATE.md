@@ -132,7 +132,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Extended each procedural monster phenotype with deterministic horn, wing, and tail-tip morphologies: crown/swept/short/curved horns; broad/narrow/ragged wings; spade/fin/club tail tips.
 - Breeding now inherits those categorical traits from either parent or baseline phenotype, with a bounded 8% per-trait mutation chance; mutation flag includes categorical changes.
 - Babylon scene applies the categorical traits to actual horn, wing, and tail-tip meshes. Existing old phenotype records remain compatible through visual defaults.
-- Added deterministic generation/inheritance assertions for all morphology categories. Pending CI verification for this slice.
+- Added deterministic generation/inheritance assertions for all morphology categories. GitHub Actions run #222 passed the browser JavaScript syntax checks and complete server suite.
 - Feature branch only; no production migration, deployment, merge, or Telegram Android device testing.
 
 
@@ -141,4 +141,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added deterministic 128×128 procedural pattern textures for mottled, striped, speckled, crystal-veined, and ember-dusted phenotypes. Textures are generated from the stored seed tag and applied to the dragon's shared body/head/wing material; wing meshes now include UV coordinates.
 - Breeding mutations now receive a restrained secondary-color emissive tint, while ordinary phenotypes retain their non-glowing appearance. No combat values are changed.
 - Added assertions that generated and inherited patterns belong to the supported pattern catalog.
-- CI is expected to trigger from the feature-branch push path filter; result pending. No paid dependency, new framework, schema migration, production deployment, merge, or Android device test.
+- GitHub Actions run #222 (2026-12-29): SUCCESS — browser JavaScript syntax checks and complete server test suite; phenotype pattern assertions passed. No paid dependency, new framework, schema migration, production deployment, merge, or Android device test.
+
+
+## Latest verification checkpoint (2026-12-29)
+- Commit: `ab108b97cf5199b11e44e27e41948d15c8ffc179` on `feature/monster-world-3d-island`.
+- GitHub Actions run #222: SUCCESS. Browser checks: `node --check monster-world/client/features.js` and `node --check monster-world/client/scene3d.js`. Complete server test script passed: combat 21/21, HTTP 21/21, island 12/12, M1 8/8, progression 9/9, and procedural, exploration, and phenotype suites (including deterministic morphology/pattern assertions).
+- Visual rendering on Telegram Android WebView, low-end-device frame time, Cloudflare D1 behavior, production migrations, and production deployment remain NOT TESTED / NOT RUN.
