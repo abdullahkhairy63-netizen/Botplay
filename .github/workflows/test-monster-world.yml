@@ -8,6 +8,7 @@ on:
     paths:
       - "monster-world/**"
       - ".github/workflows/test-monster-world.yml"
+      - ".github/workflows/deploy-monster-world.yml"
   workflow_dispatch:
 permissions:
   contents: read
