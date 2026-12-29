@@ -215,7 +215,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       let seed = randSeed(), rng = rngFrom(seed), roll = 0, sp, g, pers, hue, shiny, phenotype;
       if (egg.egg_type === "bred") { const sl = JSON.parse(egg.sealed); seed = sl.seed; sp = bySp[sl.species]; g = sl.genes; pers = sl.personality; hue = sl.hue; shiny = sl.shiny; phenotype = sl.phenotype || null; }   // outcome was rolled and sealed at breeding time
       else { const [rarity, r0] = rollBp(EGGS[egg.egg_type].odds, rng); roll = r0; sp = pickSpecies(species, rarity, egg.chosen_element, rng); g = rollGenes(rng); pers = PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)]; hue = Math.floor(rng() * 61) - 30; shiny = rng() < 0.005 ? 1 : 0; }
-      phenotype ||= generatePhenotype(seed + ":hatch-phenotype", g, sp.el);
+      phenotype ||= generatePhenotype(seed + ":hatch-phenotype", g, sp.el, sp.el2);
       const parentA=egg.parent_a&&egg.parent_b?egg.parent_a:null,parentB=egg.parent_a&&egg.parent_b?egg.parent_b:null;
       let generation=0;
       if(parentA&&parentB){
