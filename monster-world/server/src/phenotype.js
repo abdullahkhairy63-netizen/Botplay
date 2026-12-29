@@ -10,3 +10,40 @@ export function generatePhenotype(seed,genes={},element="Water"){
  const patterns=["mottled","striped","speckled","crystal-veined","ember-dusted"];
  return {version:1,bodyScale:+Math.max(.82,Math.min(1.22,jitter(.9+gene("vigor")*.22,.035))).toFixed(3),headScale:+Math.max(.84,Math.min(1.2,jitter(.94+gene("guard")*.12,.04))).toFixed(3),wingSpan:+Math.max(.72,Math.min(1.42,jitter(.82+gene("swift")*.45,.08))).toFixed(3),tailLength:+Math.max(.72,Math.min(1.5,jitter(.82+gene("might")*.48,.09))).toFixed(3),spikeCount:2+Math.floor(rng()*4),primaryColor:primary,secondaryColor:secondary,pattern:patterns[Math.floor(rng()*patterns.length)],seedTag:String(seed).slice(-8)};
 }
+
+const bounded=(value,min,max)=>Math.max(min,Math.min(max,value));
+function readParentPhenotype(parent,seed,genes,element){
+  if(parent.phenotype_json){try{const value=JSON.parse(parent.phenotype_json);if(value&&value.version===1)return value;}catch{}}
+  return generatePhenotype(seed,genes,element);
+}
+export function inheritPhenotype(seed,parentA,parentB,genes={},element="Water"){
+  const rng=rngFrom(String(seed));
+  const fallback=generatePhenotype(String(seed)+":base",genes,element);
+  const a=readParentPhenotype(parentA,String(seed)+":parent-a",{
+    vigor:parentA.gene_vigor,might:parentA.gene_might,guard:parentA.gene_guard,swift:parentA.gene_swift
+  },element);
+  const b=readParentPhenotype(parentB,String(seed)+":parent-b",{
+    vigor:parentB.gene_vigor,might:parentB.gene_might,guard:parentB.gene_guard,swift:parentB.gene_swift
+  },element);
+  const trait=(key,min,max,mutation)=>{
+    let value=(Number(a[key]??fallback[key])+Number(b[key]??fallback[key]))/2;
+    if(rng()<0.14)value+=(rng()<0.5?-1:1)*(0.025+rng()*mutation);
+    return Number(bounded(value,min,max).toFixed(3));
+  };
+  let spikes=Math.round((Number(a.spikeCount)||fallback.spikeCount)+(Number(b.spikeCount)||fallback.spikeCount))/2;
+  if(rng()<0.14)spikes+=(rng()<0.5?-1:1);
+  const pick=(x,y,z)=>{const r=rng();return r<.45?x:r<.9?y:z;};
+  return {
+    version:1,
+    bodyScale:trait("bodyScale",.82,1.22,.10),
+    headScale:trait("headScale",.84,1.20,.09),
+    wingSpan:trait("wingSpan",.72,1.42,.14),
+    tailLength:trait("tailLength",.72,1.50,.14),
+    spikeCount:Math.round(bounded(spikes,2,5)),
+    primaryColor:pick(a.primaryColor||fallback.primaryColor,b.primaryColor||fallback.primaryColor,fallback.primaryColor),
+    secondaryColor:pick(a.secondaryColor||fallback.secondaryColor,b.secondaryColor||fallback.secondaryColor,fallback.secondaryColor),
+    pattern:pick(a.pattern||fallback.pattern,b.pattern||fallback.pattern,fallback.pattern),
+    seedTag:String(seed).slice(-8),
+    mutation:rng()<.14
+  };
+}
