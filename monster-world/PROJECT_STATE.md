@@ -229,3 +229,11 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Updated the staging script's D1 execute commands to pass `--env staging`, preventing accidental use of the production environment for schema/seed operations.
 - No Cloudflare login, D1 creation, secret upload, Worker deployment, or Telegram test-bot setup has been performed from this workspace. Deployment remains pending the user's Cloudflare-authenticated machine and a separate test-bot token.
 - This is configuration preparation only; no production data or deployment was touched.
+
+
+## Existing game-bot integration (2026-12-29)
+- User approved launching MONSTER WORLD from the existing `@Dictator6bot`; no second Telegram bot is required.
+- The MONSTER WORLD Worker uses the same bot token only to verify Telegram Mini App `initData`. Its code does not call Telegram `setWebhook`; the current bot webhook remains owned by `dictator6bot`.
+- Staging still uses a separate `monster-world-staging` Worker and D1 database. The existing bot's non-secret `MONSTER_WORLD_URL` variable will point to the deployed staging URL.
+- The bot launcher is being added in `DictatorEG2/-Dictator6bot` PR #16. The existing bot's `BOT_TOKEN` and `WEBHOOK_SECRET` must remain unchanged.
+- Staging deploy is not run yet; no Cloudflare deployment or production data changes have occurred.
