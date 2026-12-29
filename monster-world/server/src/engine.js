@@ -57,7 +57,7 @@ export const FOOD_GAIN = { fav: 10, neutral: 5, dis: 2.5 };
 // ── battle (1 active unit per side; team of up to 3, auto-switch on faint) ──
 export function makeUnit(sp, m, abilities) {
   const s = stats(sp, m);
-  return { id: m.id, sp: sp.id, el: sp.el, name: sp.en, level: m.level, hp: s.hp, maxhp: s.hp, atk: Math.floor(s.atk * (m.personality === "brave" ? 1.1 : 1)), def: Math.floor(s.def * (m.personality === "sturdy" ? 1.1 : 1)), spd: s.spd,
+  return { id: m.id, sp: sp.id, el: sp.el, el2: sp.el2 || null, name: sp.en, level: m.level, hp: s.hp, maxhp: s.hp, atk: Math.floor(s.atk * (m.personality === "brave" ? 1.1 : 1)), def: Math.floor(s.def * (m.personality === "sturdy" ? 1.1 : 1)), spd: s.spd,
     abil: sp.ab.map(n => abilities.find(a => a.en === n)).filter(Boolean), cd: {}, burn: 0, shield: 0, statuses: { poison: 0, stun: 0, freeze: 0, defDown: 0, atkUp: 0, defUp: 0, spdUp: 0, regen: 0, regenPct: 3 } };
 }
 export function teamSynergy(team) {
@@ -73,7 +73,7 @@ export function newBattle(seed, player, enemy) {
 }
 const alive = u => u.hp > 0;
 function hit(att, def, power, rng, ab) {
-  const em = elemMult(att.el, def.el), stab = ab && ab.el === att.el ? 1.2 : 1, crit = rng() < 0.08 ? 1.5 : 1;
+  const em = elemMult(att.el, def.el), stab = ab && (ab.el === att.el || (att.el2 && ab.el === att.el2)) ? 1.2 : 1, crit = rng() < 0.08 ? 1.5 : 1;
   const atk = att.atk * (att.statuses?.atkUp ? 1.2 : 1);
   const defense = def.def * (def.statuses?.defDown ? 0.7 : def.statuses?.defUp ? 1.2 : 1);
   const raw = Math.max(1, Math.floor(atk * (power/100) * (100/(100+defense)) * em * stab * crit * (0.95 + rng()*0.1)));
