@@ -231,9 +231,8 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - This is configuration preparation only; no production data or deployment was touched.
 
 
-## Existing game-bot integration (2026-12-29)
-- User approved launching MONSTER WORLD from the existing `@Dictator6bot`; no second Telegram bot is required.
-- The MONSTER WORLD Worker uses the same bot token only to verify Telegram Mini App `initData`. Its code does not call Telegram `setWebhook`; the current bot webhook remains owned by `dictator6bot`.
-- Staging still uses a separate `monster-world-staging` Worker and D1 database. The existing bot's non-secret `MONSTER_WORLD_URL` variable will point to the deployed staging URL.
-- The bot launcher is being added in `DictatorEG2/-Dictator6bot` PR #16. The existing bot's `BOT_TOKEN` and `WEBHOOK_SECRET` must remain unchanged.
-- Staging deploy is not run yet; no Cloudflare deployment or production data changes have occurred.
+## Automatic production deployment (2026-12-29)
+- Added `.github/workflows/deploy-monster-world.yml`, triggered by changes to `monster-world/**` on the default `main` branch. It runs browser syntax checks and the full server suite before applying additive D1 migrations and deploying the `botplay` Worker/assets.
+- Configured `migrations_dir = "../db/migrations"` for the production D1 binding. Added regression coverage to preserve Arena modes inside battle state while persisting the legacy allowed `pvp` enum in the existing D1 table, avoiding a destructive table rebuild.
+- Production deployment requires GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Existing `BOT_TOKEN` and `SESSION_SECRET` stay in Cloudflare and are not changed by CI.
+- No relation or integration with `@Dictator6bot`; MONSTER WORLD remains its own app and Telegram bot.
