@@ -148,3 +148,11 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Commit: `ab108b97cf5199b11e44e27e41948d15c8ffc179` on `feature/monster-world-3d-island`.
 - GitHub Actions run #222: SUCCESS. Browser checks: `node --check monster-world/client/features.js` and `node --check monster-world/client/scene3d.js`. Complete server test script passed: combat 21/21, HTTP 21/21, island 12/12, M1 8/8, progression 9/9, and procedural, exploration, and phenotype suites (including deterministic morphology/pattern assertions).
 - Visual rendering on Telegram Android WebView, low-end-device frame time, Cloudflare D1 behavior, production migrations, and production deployment remain NOT TESTED / NOT RUN.
+
+
+## Hybrid genealogy (2026-12-29)
+- Bred eggs already recorded their two parent monster IDs; hatching now carries those IDs into the offspring monster row and computes generation as one greater than the highest existing parent generation.
+- Hatch responses expose a compact lineage object (generation, both parent IDs, and hybrid flag). The authenticated player state exposes parent IDs and generation for their own monsters only.
+- Monster collection cards now show founding lineage or generation and both parent species names; hybrid species receive an explicit Hybrid marker. Parent lookup stays inside the authenticated player's returned roster.
+- No schema migration was required: the existing monsters table already had parent_a, parent_b, and generation columns. Regression coverage includes first-generation offspring, second-generation descendants, hybrid recognition, and state persistence.
+- CI verification pending. No production D1 migration, deployment, merge, or Android testing.
