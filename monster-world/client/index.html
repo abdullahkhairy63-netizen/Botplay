@@ -10,7 +10,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font:15px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(#2e5d7a,#6fae6a 55%,#d9c48a);color:var(--ink);min-height:100vh;padding-bottom:78px}
 header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:#2b1d10e6;color:#fff;font-weight:700}
-header span{background:#0003;padding:3px 10px;border-radius:99px}header .sp{flex:1}#sound{min-width:40px;padding:5px 9px;background:#36546a;color:#fff;box-shadow:none;border:1px solid #7892a2}
+header span{background:#0003;padding:3px 10px;border-radius:99px}header .sp{flex:1}#sound,#sound-settings{min-width:38px;padding:5px 8px;background:#36546a;color:#fff;box-shadow:none;border:1px solid #7892a2}#sound-panel{position:absolute;top:calc(100% + 7px);inset-inline-end:12px;width:min(260px,calc(100vw - 24px));padding:12px;background:#243747;color:#fff;border:1px solid #7892a2;border-radius:12px;box-shadow:0 6px 20px #0006;z-index:10}#sound-panel[hidden]{display:none}#sound-panel label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}#sound-volume{width:100%;margin-top:10px;accent-color:#f2b632;direction:ltr}
 main{padding:12px;display:grid;gap:12px}
 .card{background:var(--card);border:3px solid var(--wood);border-radius:var(--r);padding:10px;box-shadow:0 3px 0 #0004}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -35,7 +35,7 @@ nav button{flex:1;margin:0 3px;background:#0000;color:#fff;box-shadow:none;borde
 </style>
 </head>
 <body>
-<header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="sound" type="button" aria-label="Toggle sound">🔊</button><button class="s" id="lang">EN</button></header>
+<header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="sound" type="button" aria-label="Toggle sound" aria-pressed="true">🔊</button><button class="s" id="sound-settings" type="button" aria-label="Sound settings" aria-expanded="false">🎚️</button><div id="sound-panel" hidden><label for="sound-volume"><span>مستوى الصوت / Volume</span><b id="sound-volume-value">65%</b></label><input id="sound-volume" type="range" min="0" max="100" step="1" value="65"></div><button class="s" id="lang">EN</button></header>
 <main id="v"></main>
 <nav><button data-t="island"></button><button data-t="hatch"></button><button data-t="battle"></button><button data-t="features" data-feature-tab="monsters">🐉 المزيد</button></nav>
 <script>
@@ -111,7 +111,8 @@ return '<div class="card"><div class="row"><b>'+htmlSafe(e.name)+' Lv'+e.level+'
 const res=B?'<div class="card"><h3>'+(B.winner==="player"?t("win"):t("lose"))+'</h3>'+(B.rewards?.gold?'🪙 +'+B.rewards.gold+' · XP +'+B.rewards.xp:"")+'</div>':"";
 return res+'<button class="big" data-a="start">'+t("start")+'</button><button class="big" data-a="start-arena">🏟️ '+t("arena")+'</button><button class="big" data-a="start-arena3" '+(S.monsters.filter(m=>m.state==="idle").length<3?'disabled':'')+'>⚔️ '+(lang==="ar"?"الساحة 3 ضد 3 · 50 🪙":"Arena 3v3 · 50 🪙")+'</button>'+arenaRankingMarkup()+historyMarkup()}
 let lastLog=[],pendingImpact=null;const logTxt=()=>lastLog.map(l=>l.burn?"🔥 "+t("burn"):l.poison?"☠️ "+t("poison"):l.regen?"💚 "+(lang==="ar"?"تجدد":"Regeneration"):l.status?(l.who==="p"?"▶ ":"◀ ")+(l.status==="stunned"?t("stun"):t("freeze")):`${l.who==="p"?"▶":"◀"} ${l.move}${l.dmg?` −${l.dmg}${l.absorbed?` 🛡${l.absorbed}`:""}${l.em>1?" ⬆":l.em<1?" ⬇":""}${l.crit?" 💥":""}`:l.heal?" ♥":l.shield?" 🛡":""}`).join("<br>");
-document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}if(ev.target.closest("#sound")){window.MWFX?.toggle?.();return}
+document.addEventListener("input",ev=>{if(ev.target.id==="sound-volume")window.MWFX?.setVolume?.(ev.target.value)});
+document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}if(ev.target.closest("#sound")){window.MWFX?.toggle?.();return}if(ev.target.closest("#sound-settings")){const panel=$("#sound-panel"),button=$("#sound-settings");panel.hidden=!panel.hidden;button.setAttribute("aria-expanded",String(!panel.hidden));return}
 const b=ev.target.closest("[data-a]");if(!b)return;b.disabled=true;try{const a=b.dataset.a;
 if(a==="collect"){await act("collect",{});window.MWFX?.play("coin")}
 else if(a==="feed"){await act("feed",{monsterId:b.dataset.id});window.MWFX?.play("feed")}
