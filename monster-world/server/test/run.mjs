@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { d1Shim } from "./d1shim.mjs";
-import { createGame } from "../src/service.js";
+import { createGame, view } from "../src/service.js";
 import { EGGS, rngFrom, rollBp, newBattle, step, makeUnit, teamSynergy } from "../src/engine.js";
 
 const root = new URL("../../", import.meta.url);
@@ -220,6 +220,11 @@ await test("dual-element hybrids receive normal elemental skill attunement from 
   assert.ok(hybridLog.dmg>monoLog.dmg,"second-element skill should receive the existing 20% STAB bonus");
   assert.equal(hybridLog.em,monoLog.em,"attunement must not alter elemental matchup");
   assert.equal(hybrid.abil.find(a=>a.id==="leaf_whip").el,"Nature");
+});
+
+await test("battle view exposes primary and secondary elements",()=>{
+ const projected=view({over:false,winner:null,turn:0,player:[{name:"Hybrid",hp:80,maxhp:100,level:4,el:"Fire",el2:"Nature",abil:[],statuses:{},shield:0}],enemy:[{name:"Rival",hp:70,maxhp:90,level:3,el:"Water",el2:null,statuses:{},shield:0}],pi:0,ei:0,synergy:null});
+ assert.equal(projected.player[0].el2,"Nature");assert.equal(projected.enemy[0].el2,null);
 });
 
 await test("team synergy scales with distinct elements and remains deterministic",()=>{
