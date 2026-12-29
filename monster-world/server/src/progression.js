@@ -43,7 +43,7 @@ export function createProgression(db, { species, recipes = [], evolutions = [] }
       const genes = { vigor: gene(A.gene_vigor, B.gene_vigor), might: gene(A.gene_might, B.gene_might), guard: gene(A.gene_guard, B.gene_guard), swift: gene(A.gene_swift, B.gene_swift) };
       const personality = rng() < 0.7 ? [A, B][Math.floor(rng() * 2)].personality : PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)];
       const hue = clamp(Math.round((A.hue + B.hue) / 2) + Math.floor(rng() * 17) - 8, -30, 30), shiny = rng() < (A.shiny && B.shiny ? 0.1 : A.shiny || B.shiny ? 0.03 : 0.01) ? 1 : 0;
-      const phenotype = inheritPhenotype(seed + ":offspring", A, B, genes, sp.el);
+      const phenotype = inheritPhenotype(seed + ":offspring", A, B, genes, sp.el, sp.el2);
       const tier = Math.max(rIdx(bySp[A.species_id].r), rIdx(bySp[B.species_id].r)) + 1, gold = 300 * tier, essence = 2 * tier, eid = uid(), ready = now + INCUBATION[sp.r] * 3600;
       const cd = m => now + Math.min(72, 12 * (m.breed_count + 1)) * 3600;
       const st = [...spend(userId, "gold", gold), ledger(userId, "gold", -gold, "breed", eid, now), ...spend(userId, "essence", essence), ledger(userId, "essence", -essence, "breed", eid, now)];
