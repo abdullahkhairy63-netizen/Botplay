@@ -140,6 +140,22 @@
       root.metadata.bodyMaterial.emissiveColor=new BABYLON.Color3(glow.r*0.11,glow.g*0.11,glow.b*0.11);
       root.metadata.mutated=true;
     }
+    const crest=phenotype.hybridCrest;
+    if(crest&&/^#[0-9a-f]{6}$/i.test(crest.primaryColor||"")&&/^#[0-9a-f]{6}$/i.test(crest.secondaryColor||"")){
+      const scene=root.getScene();
+      const addGem=(name,color,x,y,z,rotation=0)=>{
+        const gemMat=mat(scene,name+"-material",color,0.28);
+        const glow=BABYLON.Color3.FromHexString(color);
+        gemMat.emissiveColor=new BABYLON.Color3(glow.r*0.22,glow.g*0.22,glow.b*0.22);
+        const gem=BABYLON.MeshBuilder.CreateSphere(name,{diameter:0.23,segments:8},scene);
+        gem.scaling.set(0.62,1.35,0.62);gem.position.set(x,y,z);gem.rotation.z=rotation;
+        gem.material=gemMat;gem.parent=root;gem.isPickable=false;
+      };
+      const swept=crest.style==="swept";
+      addGem("hybrid-crest-primary",crest.primaryColor,-0.15,2.12,-0.72,swept?0.48:-0.12);
+      addGem("hybrid-crest-secondary",crest.secondaryColor,0.15,2.12,-0.72,swept?-0.48:0.12);
+      if(crest.style==="crown")addGem("hybrid-crest-crown",crest.secondaryColor,0,2.25,-0.7);
+    }
   };
   const buildingPalette = {
     training_center:"#c58b45",breeding_center:"#8d73b7",mine:"#737f88",
