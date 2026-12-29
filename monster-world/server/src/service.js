@@ -282,7 +282,7 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
       return { battles: rows.results.map(row => {
         let state = {}; try { state = JSON.parse(row.state); } catch {}
         return { id:row.id,mode:row.mode,status:row.status,turn:row.turn,createdAt:row.created_at,winner:state.winner||null,
-          player:(state.player||[]).map(u=>({name:u.name,el:u.el})),enemy:(state.enemy||[]).map(u=>({name:u.name,el:u.el})),synergy:state.synergy||null };
+          player:(state.player||[]).map(u=>({name:u.name,el:u.el,el2:u.el2||null})),enemy:(state.enemy||[]).map(u=>({name:u.name,el:u.el,el2:u.el2||null})),synergy:state.synergy||null };
       }) };
     },
 
@@ -374,5 +374,5 @@ export function createGame(db, { species, abilities, crops = [], buildingLevels 
     },
   };
 }
-export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, abilities: usable(u).map(a => a.id), statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })),
-  enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })), active: { player: s.pi, enemy: s.ei }, synergy: s.synergy || null });
+export const view = s => ({ over: s.over, winner: s.winner, turn: s.turn, player: s.player.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, el2: u.el2 || null, abilities: usable(u).map(a => a.id), statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })),
+  enemy: s.enemy.map(u => ({ name: u.name, hp: u.hp, maxhp: u.maxhp, level: u.level, el: u.el, el2: u.el2 || null, statuses: [...Object.entries(u.statuses || {}).filter(([k,v]) => v > 0 && k !== "regenPct").map(([k]) => k), ...(u.burn > 0 ? ["burn"] : [])], shield: u.shield || 0 })), active: { player: s.pi, enemy: s.ei }, synergy: s.synergy || null });
