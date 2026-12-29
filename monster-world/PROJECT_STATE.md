@@ -155,4 +155,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Hatch responses expose a compact lineage object (generation, both parent IDs, and hybrid flag). The authenticated player state exposes parent IDs and generation for their own monsters only.
 - Monster collection cards now show founding lineage or generation and both parent species names; hybrid species receive an explicit Hybrid marker. Parent lookup stays inside the authenticated player's returned roster.
 - No schema migration was required: the existing monsters table already had parent_a, parent_b, and generation columns. Regression coverage includes first-generation offspring, second-generation descendants, hybrid recognition, and state persistence.
-- CI verification pending. No production D1 migration, deployment, merge, or Android testing.
+- GitHub Actions run #227 (2026-12-29): SUCCESS — browser JavaScript syntax checks and full server suite; first- and second-generation lineage assertions passed. No production D1 migration, deployment, merge, or Android testing.
+
+
+## Hybrid genealogy verification (2026-12-29)
+- GitHub Actions run #227: SUCCESS on commit `ad665fe458d45698296396bc70f62b94e929434c` — browser syntax checks and full server test suite. Regression assertions verify parent IDs survive hatch, first-generation offspring are generation 1, descendants become generation 2, hybrid flag is reported, and lineage appears in authenticated state.
+- Collection UI now renders parent species names and hybrid marker. No schema migration was required because parent_a, parent_b, and generation were already present in the schema.
+- No Telegram Android visual test, production D1 migration, production deployment, or merge to main.
