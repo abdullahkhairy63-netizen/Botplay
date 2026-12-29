@@ -175,3 +175,11 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - GitHub Actions run #232: SUCCESS — complete browser syntax and server test suite on commit `6f072a496037ab17a1dc9b8f765f53cbabca2167`. The phenotype suite verifies Fire/Nature hybrids use a Fire primary palette and Nature secondary palette deterministically.
 - Existing hybrid parent-color inheritance, two-generation lineage, server state exposure, and bilingual collection UI remain covered by run #227 and subsequent successful suite runs.
 - Telegram Android WebView visual/performance testing and production deployment remain NOT TESTED / NOT RUN.
+
+
+## Dual-element hybrid crest identity (2026-12-29)
+- Added a deterministic hybrid-only crest descriptor to generated phenotypes: twin, crown, or swept crystal forms with colors anchored to the hybrid's two elemental palettes.
+- Bred hybrid offspring retain the target hybrid species' crest identity while body proportions, pattern, and existing morphology continue to inherit from both parents.
+- Babylon rendering adds two small elemental forehead crystals, with a third crown crystal for the crown variant. The accent is visual-only: no combat stats, abilities, economy, or database schema changed.
+- Legacy single-element phenotypes remain compatible and render without hybrid crests. Added tests for single-element absence, valid hybrid styles, both elemental colors, and deterministic inherited hybrid crests.
+- Dictator Tools DUCS guidance applied: procedural materials / 3D asset restraint, deterministic unit tests, and full test-all / code-review expectations. No paid dependency or production action.
