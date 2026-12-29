@@ -203,3 +203,10 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added a serialization regression test for dual-element and single-element battle units. No combat values, economy, schema, or production state changed.
 - GitHub Actions run #245 (2026-12-29): SUCCESS — browser JavaScript syntax check and complete server test suite passed, including the new primary/secondary element serialization regression. Run #244 also passed the service-side serialization change.
 - Telegram Android WebView rendering remains untested.
+
+
+## Hybrid battle effects and synthesized audio (2026-12-29)
+- Added a lightweight client effects module using the Web Audio API to synthesize original short game sounds locally: attack, elemental impact, support, hatch, feeding, coin collection, battle start, victory, and defeat. No third-party audio files, downloads, or external audio requests are used.
+- Added a persistent sound on/off control in the header. Audio context is created/resumed only after a user gesture, respecting mobile browser autoplay restrictions; sound preference is stored locally per device.
+- Dual-element attack impacts display a brief two-color flash using the monster's primary and secondary elemental palettes. Single-element impacts use one palette. The effect is CSS-based and does not add 3D rendering cost.
+- Integrated sounds with battle, hatch, feed, and collect actions. Pending validation: GitHub Actions browser syntax and full server test suite; Telegram Android WebView audio behavior remains untested.
