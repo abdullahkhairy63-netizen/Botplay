@@ -40,7 +40,7 @@
       const pupil = BABYLON.MeshBuilder.CreateSphere("dragon-pupil", {diameter:0.075, segments:10}, scene);
       pupil.position.set(side*0.22, 1.72, -1.11); pupil.material = pupilMat; pupil.parent = root;
       const horn = BABYLON.MeshBuilder.CreateCylinder("dragon-horn", {height:0.34, diameterTop:0, diameterBottom:0.14, tessellation:10}, scene);
-      horn.position.set(side*0.27, 2.02, -0.55); horn.rotation.z = side*-0.28; horn.material = hornMat; horn.parent = root;
+      horn.position.set(side*0.27, 2.02, -0.55); horn.rotation.z = side*-0.28; horn.material = hornMat; horn.parent = root; horn.metadata={horn:true,side};
       const wing = new BABYLON.Mesh("dragon-wing-membrane",scene);
       const sign=side;
       const positions=[sign*0.48,1.48,0.12, sign*1.12,1.72,0.34, sign*1.42,1.34,0.72, sign*0.92,1.22,0.88, sign*0.56,1.31,0.56];
@@ -57,7 +57,7 @@
     const tail = BABYLON.MeshBuilder.CreateCylinder("dragon-tail", {height:0.9, diameterTop:0.05, diameterBottom:0.28, tessellation:12}, scene);
     tail.position.set(0, 0.98, 0.9); tail.rotation.x = Math.PI/2.35; tail.material = bodyMat; tail.parent = root;
     const tailTip=BABYLON.MeshBuilder.CreateSphere("dragon-tail-tip",{diameter:0.28,segments:10},scene);
-    tailTip.position.set(0,0.78,1.32);tailTip.scaling.set(1,0.7,1.3);tailTip.material=hornMat;tailTip.parent=root;
+    tailTip.position.set(0,0.78,1.32);tailTip.scaling.set(1,0.7,1.3);tailTip.material=hornMat;tailTip.parent=root;tailTip.metadata={tailTip:true};
     for(let i=0;i<4;i++){const spike=BABYLON.MeshBuilder.CreateCylinder("dragon-back-spike",{height:0.24,diameterTop:0,diameterBottom:0.13,tessellation:7},scene);spike.position.set(0,1.62-i*0.16,0.12+i*0.3);spike.rotation.x=Math.PI/2;spike.material=hornMat;spike.parent=root;}
     root.position.y = 0.1;
     root.metadata = { ...(root.metadata||{}), bodyMaterial: bodyMat, hornMaterial: hornMat };
@@ -74,6 +74,24 @@
     if(head)head.scaling.setAll(clamp(phenotype.headScale,.84,1.2));
     for(const wing of parts.filter(m=>m.metadata?.wing))wing.scaling.x=clamp(phenotype.wingSpan,.72,1.42);
     if(tail)tail.scaling.z=clamp(phenotype.tailLength,.72,1.5);
+    const horns=parts.filter(m=>m.metadata?.horn);
+    for(const horn of horns){
+      const side=horn.metadata.side||1;
+      const style=phenotype.hornStyle||"crown";
+      horn.scaling.set(style==="short"?.72:style==="swept"?1.18:1,style==="curved"?1.18:1,1);
+      horn.rotation.z=side*(style==="swept"?-0.78:style==="curved"?-0.05:-0.28);
+      horn.rotation.x=style==="curved"?side*0.32:0;
+    }
+    const tip=parts.find(m=>m.metadata?.tailTip);
+    if(tip){
+      const style=phenotype.tailStyle||"spade";
+      tip.scaling.set(style==="fin"?1.65:style==="club"?1.18:1,style==="fin"?.34:style==="club"?1.12:.7,style==="fin"?.55:style==="club"?.95:1.3);
+    }
+    for(const wing of parts.filter(m=>m.metadata?.wing)){
+      const style=phenotype.wingStyle||"broad";
+      wing.scaling.y=style==="narrow"?.78:style==="ragged"?1.12:1;
+      wing.scaling.z=style==="narrow"?.82:style==="ragged"?1.18:1;
+    }
     parts.filter(m=>m.name==="dragon-back-spike").forEach((spike,index)=>spike.setEnabled(index<clamp(phenotype.spikeCount,2,5)));
     if(/^#[0-9a-f]{6}$/i.test(phenotype.primaryColor||""))root.metadata.bodyMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.primaryColor);
     if(/^#[0-9a-f]{6}$/i.test(phenotype.secondaryColor||""))root.metadata.hornMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.secondaryColor);
