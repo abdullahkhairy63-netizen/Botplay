@@ -134,3 +134,11 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Babylon scene applies the categorical traits to actual horn, wing, and tail-tip meshes. Existing old phenotype records remain compatible through visual defaults.
 - Added deterministic generation/inheritance assertions for all morphology categories. Pending CI verification for this slice.
 - Feature branch only; no production migration, deployment, merge, or Telegram Android device testing.
+
+
+## DUCS creature-visual polish (2026-12-29)
+- Applied the Dictator_Tools- shared workflow and DUCS game-graphics, rendering, unit-test, test-all, and code-review guidance. These are reusable repo prompts/skills, not falsely represented as installed local executables.
+- Added deterministic 128×128 procedural pattern textures for mottled, striped, speckled, crystal-veined, and ember-dusted phenotypes. Textures are generated from the stored seed tag and applied to the dragon's shared body/head/wing material; wing meshes now include UV coordinates.
+- Breeding mutations now receive a restrained secondary-color emissive tint, while ordinary phenotypes retain their non-glowing appearance. No combat values are changed.
+- Added assertions that generated and inherited patterns belong to the supported pattern catalog.
+- CI is expected to trigger from the feature-branch push path filter; result pending. No paid dependency, new framework, schema migration, production deployment, merge, or Android device test.
