@@ -183,3 +183,5 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Babylon rendering adds two small elemental forehead crystals, with a third crown crystal for the crown variant. The accent is visual-only: no combat stats, abilities, economy, or database schema changed.
 - Legacy single-element phenotypes remain compatible and render without hybrid crests. Added tests for single-element absence, valid hybrid styles, both elemental colors, and deterministic inherited hybrid crests.
 - Dictator Tools DUCS guidance applied: procedural materials / 3D asset restraint, deterministic unit tests, and full test-all / code-review expectations. No paid dependency or production action.
+
+- GitHub Actions run #238 (2026-12-29): SUCCESS on the final hybrid-crest documentation commit. Browser JavaScript syntax checks and the complete server test suite passed; the preceding code/test run #237 explicitly passed the deterministic hybrid-crest generation and inheritance assertions. Telegram Android WebView rendering remains NOT TESTED.
