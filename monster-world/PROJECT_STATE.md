@@ -209,7 +209,7 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Added a lightweight client effects module using the Web Audio API to synthesize original short game sounds locally: attack, elemental impact, support, hatch, feeding, coin collection, battle start, victory, and defeat. No third-party audio files, downloads, or external audio requests are used.
 - Added a persistent sound on/off control in the header. Audio context is created/resumed only after a user gesture, respecting mobile browser autoplay restrictions; sound preference is stored locally per device.
 - Dual-element attack impacts display a brief two-color flash using the monster's primary and secondary elemental palettes. Single-element impacts use one palette. The effect is CSS-based and does not add 3D rendering cost.
-- Integrated sounds with battle, hatch, feed, and collect actions. Pending validation: GitHub Actions browser syntax and full server test suite; Telegram Android WebView audio behavior remains untested.
+- Integrated sounds with battle, hatch, feed, and collect actions. GitHub Actions run #259 (2026-12-29): SUCCESS — browser syntax checks now include features.js, scene3d.js, effects.js, and the main inline app script; the complete server test suite passed. Telegram Android WebView audio behavior remains untested.
 
 
 ## Sound settings refinement (2026-12-29)
