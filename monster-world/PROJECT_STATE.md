@@ -193,3 +193,5 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - This reuses the exact existing STAB multiplier; it does not add a new damage bonus, modify base stats, change elemental matchup multipliers, or grant extra abilities. Single-element units behave exactly as before.
 - Added deterministic combat regression coverage comparing a hybrid's secondary-element skill against the same skill on a single-element unit, asserting the existing bonus applies while elemental matchup stays identical.
 - No database migration, new dependency, economy change, or production action.
+
+- GitHub Actions run #241 (2026-12-29): SUCCESS — browser JavaScript syntax and full server suite. The combat regression explicitly confirms a Fire/Nature hybrid receives the existing 20% attunement on its Nature skill, while elemental matchup remains unchanged. HTTP 21/21, island 12/12, M1 8/8, progression 9/9, plus procedural, exploration, and phenotype suites passed.
