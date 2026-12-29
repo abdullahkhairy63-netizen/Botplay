@@ -201,4 +201,5 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Battle API snapshots now include each unit optional secondary element (`el2`) for both player and enemy fighters; battle history preserves the same display field.
 - The live battle HUD renders primary and secondary element badges together with compact elemental symbols, and battle history lists player-team element identities. Single-element units show one badge.
 - Added a serialization regression test for dual-element and single-element battle units. No combat values, economy, schema, or production state changed.
-- Pending: run GitHub Actions and inspect results; Telegram Android WebView rendering remains untested.
+- GitHub Actions run #245 (2026-12-29): SUCCESS — browser JavaScript syntax check and complete server test suite passed, including the new primary/secondary element serialization regression. Run #244 also passed the service-side serialization change.
+- Telegram Android WebView rendering remains untested.
