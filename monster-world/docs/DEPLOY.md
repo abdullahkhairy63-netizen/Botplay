@@ -6,7 +6,7 @@
 3. Init DB (schema then seed): `wrangler d1 execute monster-world --remote --file=../db/schema.sql` then `--file=../db/seed.sql`
    (re-generate seed after editing /data: `npm run seed`).
 4. Secrets (never commit): `wrangler secret put BOT_TOKEN` and `wrangler secret put SESSION_SECRET` (long random string). Do NOT set DEV_AUTH in production.
-5. `wrangler deploy`, then in BotFather: set the Mini App / menu button URL to the Worker URL.
+5. `wrangler deploy`, then connect the existing `@Dictator6bot` using its group-menu deep link and `/monster` command (see staging instructions below).
 6. Smoke test from Telegram on a real phone; then run `capability-test/` (see its README) to measure real D1 latency, concurrency and cron.
 
 ## Cron (optional, later)
@@ -27,7 +27,7 @@ Status: scripts written; **never run on real Cloudflare yet** (my sandbox has no
 
 ## What I need from YOU (only you can do these, they use your accounts)
 1. A Cloudflare account and `wrangler login` on your machine/Termux.
-2. A SEPARATE test bot from @BotFather (/newbot) for staging. Do not reuse the production bot token.
+2. Use the existing `@Dictator6bot` token for `BOT_TOKEN`. MONSTER WORLD only validates Telegram Mini App `initData`; it does not call `setWebhook`, so it will not replace the bot's current webhook. Never paste the token into chat or commit it.
 3. Run `cd server && bash scripts/deploy-staging.sh` (creates a NEW empty D1 `monster-world-staging`, loads schema+seed only if empty, sets secrets, deploys the `staging` worker, then runs the smoke test).
 4. Send me `server/smoke-report.md` (the table) and the staging URL.
 Also run `capability-test/` (its README) if you want raw D1 latency/concurrency numbers.
@@ -37,7 +37,7 @@ public data · forged login rejected · wrong DEV_KEY rejected · D1 write+read 
 The three constraint-mapping checks matter most: they prove the error-message handling in `atomicWith` works with real D1 (verified only on local SQLite so far).
 
 ## Open it inside Telegram (after staging is green)
-1. @BotFather -> your TEST bot -> `/newapp` -> pick the bot -> title, description, (a 640x360 image if it asks) -> **Web App URL = your staging Worker URL (https://...workers.dev)** -> choose a short name.
-2. Your game link is `https://t.me/<test_bot_username>/<short_name>`. Open it on your phone (or the menu button after `/setmenubutton`).
-3. Tell me exactly what you see. I will only mark "tested in Telegram / on a real phone" after you report a real run.
+1. Set the non-secret `MONSTER_WORLD_URL` variable on the existing `dictator6bot` Worker to the staging URL (`https://...workers.dev`). Keep its existing `BOT_TOKEN` and `WEBHOOK_SECRET` unchanged.
+2. In the same bot, open the group `العاب` menu and tap **🐉 MONSTER WORLD**, or open the bot privately and send `/monster`.
+3. The bot replies with a Telegram Web App button. Open it on your phone and tell me exactly what you see. I will only mark "tested in Telegram / on a real phone" after you report a real run.
 Staging has `DEV_AUTH=1` but a dev login also needs the secret `DEV_KEY`, so strangers cannot log in as arbitrary users. Do NOT copy `DEV_AUTH` to production.
