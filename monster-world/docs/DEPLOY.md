@@ -9,6 +9,19 @@
 5. `wrangler deploy`, then connect the existing `@Dictator6bot` using its group-menu deep link and `/monster` command (see staging instructions below).
 6. Smoke test from Telegram on a real phone; then run `capability-test/` (see its README) to measure real D1 latency, concurrency and cron.
 
+## Automatic production deployment from `main`
+The repository now includes `.github/workflows/deploy-monster-world.yml`. After the feature PR is merged, every push to `main` that changes `monster-world/**` (or this workflow) will:
+1. Apply the additive D1 migrations to the existing `monster-world` database.
+2. Deploy the `botplay` Worker and the Telegram Mini App static assets.
+
+One-time GitHub Actions secrets required in the repository:
+- `CLOUDFLARE_API_TOKEN`: Cloudflare API token with Workers Scripts Edit, D1 Edit, and Account Settings Read permissions.
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
+
+Set these in GitHub repository Settings → Secrets and variables → Actions. Never put either value in source files or chat. Existing Worker secrets `BOT_TOKEN` and `SESSION_SECRET` remain stored in Cloudflare and are not replaced by this workflow.
+
+The production D1 migrations directory is configured as `../db/migrations`. Arena modes are stored using the existing allowed `pvp` DB enum while the exact `arena` / `arena_3v3` mode is kept in the battle state, avoiding a destructive table rebuild.
+
 ## Cron (optional, later)
 Add `[triggers] crons = ["0 * * * *"]` and a `scheduled()` handler to purge expired `idempotency_keys`, old `rate_limit_counters`, expired `monster_locks`. (Not implemented yet.)
 
