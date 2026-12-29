@@ -2,6 +2,7 @@
 // Rules: every mutation = ONE db.batch (atomic). First statement is an idempotency-key insert.
 // CHECK / UNIQUE / PRIMARY KEY constraints abort the whole batch when a rule would be broken.
 import { PERSONALITIES, happinessNow, mood, EGGS, rngFrom, randSeed, rollBp, pickSpecies, rollGenes, addXp, stats, satietyNow, FOOD_GAIN, makeUnit, newBattle, step, rewards, usable, HABITAT_CAP_H } from "./engine.js";
+import { generatePhenotype } from "./phenotype.js";
 
 export class GameError extends Error { constructor(code) { super(code); this.code = code; } }
 const FOODS = ["fruit", "grain", "root", "spicy", "fungus", "rare"];
