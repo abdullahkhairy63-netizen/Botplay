@@ -11,6 +11,7 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "monster-world"
 database_id = "33f01d26-297f-405d-9554-71653bb9a640"
+migrations_dir = "../db/migrations"
 
 # Required runtime secrets (add in Cloudflare Worker Settings; never commit values):
 # BOT_TOKEN
