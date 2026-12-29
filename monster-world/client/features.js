@@ -66,9 +66,13 @@
   }
 
   function monsters(){
-    return (state().monsters||[]).map(m=>{
+    const roster=state().monsters||[],catalog=data().species||[];
+    const parentName=id=>{const parent=roster.find(item=>item.id===id);return parent?name(parent.species_id):tr("غير متاح","Unavailable");};
+    return roster.map(m=>{
       const opts=(data().evolutions||[]).filter(e=>e.species===m.species_id&&e.stage===m.stage+1);
-      return '<section class="card"><div class="row"><b>'+esc(name(m.species_id))+'</b><span>Lv '+m.level+' · Stage '+m.stage+' · ⭐ '+(m.stars||0)+'</span></div><div class="small">Friendship '+m.friendship+' · '+esc(m.state)+'</div>'+
+      const species=catalog.find(item=>item.id===m.species_id),hybrid=species?.hybrid?'<span> · ✨ '+tr("هجين","Hybrid")+'</span>':"";
+      const lineage=m.generation>0?'<div class="small">🧬 '+tr("الجيل ","Generation ")+m.generation+' · '+tr("الأبوان: ","Parents: ")+esc(parentName(m.parent_a))+' × '+esc(parentName(m.parent_b))+'</div>':'<div class="small">🧬 '+tr("السلالة المؤسسة","Founding lineage")+'</div>';
+      return '<section class="card"><div class="row"><b>'+esc(name(m.species_id))+hybrid+'</b><span>Lv '+m.level+' · Stage '+m.stage+' · ⭐ '+(m.stars||0)+'</span></div><div class="small">Friendship '+m.friendship+' · '+esc(m.state)+'</div>'+lineage+
         opts.map(e=>btn("evolve","Evolve → "+esc(e.en)+" · Lv "+e.level_req,'data-id="'+m.id+'" data-path="'+e.path+'" '+(m.level<e.level_req?'disabled':''))).join(" ")+
         (m.stage>=3?btn("ascend","Ascend ⭐",'data-id="'+m.id+'"'):"")+'</section>';
     }).join("")||'<section class="card">No monsters yet.</section>';
