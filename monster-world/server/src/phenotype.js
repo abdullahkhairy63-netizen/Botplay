@@ -6,10 +6,11 @@ const PALETTES={
 const HORN_STYLES=["crown","swept","short","curved"];
 const WING_STYLES=["broad","narrow","ragged"];
 const TAIL_STYLES=["spade","fin","club"];
-export function generatePhenotype(seed,genes={},element="Water"){
+export function generatePhenotype(seed,genes={},element="Water",element2=null){
  const rng=rngFrom(String(seed)),gene=k=>Math.max(0,Math.min(31,Number(genes[k])||0))/31,jitter=(b,s)=>b+(rng()*2-1)*s;
- const palette=PALETTES[element]||PALETTES.Water,primary=palette[Math.floor(rng()*palette.length)];
- const secondary=palette[(palette.indexOf(primary)+1+Math.floor(rng()*(palette.length-1)))%palette.length];
+ const palette=PALETTES[element]||PALETTES.Water,secondaryPalette=element2&&PALETTES[element2]?PALETTES[element2]:palette;
+ const primary=palette[Math.floor(rng()*palette.length)];
+ const secondary=element2&&element2!==element?secondaryPalette[Math.floor(rng()*secondaryPalette.length)]:palette[(palette.indexOf(primary)+1+Math.floor(rng()*(palette.length-1)))%palette.length];
  const patterns=["mottled","striped","speckled","crystal-veined","ember-dusted"];
  return {version:1,bodyScale:+Math.max(.82,Math.min(1.22,jitter(.9+gene("vigor")*.22,.035))).toFixed(3),headScale:+Math.max(.84,Math.min(1.2,jitter(.94+gene("guard")*.12,.04))).toFixed(3),wingSpan:+Math.max(.72,Math.min(1.42,jitter(.82+gene("swift")*.45,.08))).toFixed(3),tailLength:+Math.max(.72,Math.min(1.5,jitter(.82+gene("might")*.48,.09))).toFixed(3),spikeCount:2+Math.floor(rng()*4),primaryColor:primary,secondaryColor:secondary,pattern:patterns[Math.floor(rng()*patterns.length)],hornStyle:HORN_STYLES[Math.floor(rng()*HORN_STYLES.length)],wingStyle:WING_STYLES[Math.floor(rng()*WING_STYLES.length)],tailStyle:TAIL_STYLES[Math.floor(rng()*TAIL_STYLES.length)],seedTag:String(seed).slice(-8)};
 }
@@ -18,8 +19,8 @@ function readParentPhenotype(parent,seed,genes,element){
  if(parent.phenotype_json){try{const value=JSON.parse(parent.phenotype_json);if(value&&value.version===1)return value;}catch{}}
  return generatePhenotype(seed,genes,element);
 }
-export function inheritPhenotype(seed,parentA,parentB,genes={},element="Water"){
- const rng=rngFrom(String(seed)),fallback=generatePhenotype(String(seed)+":base",genes,element);
+export function inheritPhenotype(seed,parentA,parentB,genes={},element="Water",element2=null){
+ const rng=rngFrom(String(seed)),fallback=generatePhenotype(String(seed)+":base",genes,element,element2);
  const a=readParentPhenotype(parentA,String(seed)+":parent-a",{vigor:parentA.gene_vigor,might:parentA.gene_might,guard:parentA.gene_guard,swift:parentA.gene_swift},element);
  const b=readParentPhenotype(parentB,String(seed)+":parent-b",{vigor:parentB.gene_vigor,might:parentB.gene_might,guard:parentB.gene_guard,swift:parentB.gene_swift},element);
  let mutated=false;
