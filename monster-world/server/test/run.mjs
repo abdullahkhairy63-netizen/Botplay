@@ -305,8 +305,9 @@ await test("arena 3v3 requires three monsters, fields three enemies, and awards 
   assert.equal((await g.state(userId,T0+1800)).wildEnergy,energy);
   assert.equal(await gold(db,userId),600-400-50);
   const row=await db.prepare("SELECT mode,state FROM battles WHERE id=?").bind(battle.battleId).first();
-  assert.equal(row.mode,"arena_3v3");
+  assert.equal(row.mode,"pvp","use the legacy D1-compatible stored mode");
   const state=JSON.parse(row.state);
+  assert.equal(state.mode,"arena_3v3","preserve the actual arena mode in the battle state");
   assert.equal(state.player.length,3);assert.equal(state.enemy.length,3);
   state.player.forEach(u=>{u.spd=999;u.hp=9999;u.maxhp=9999});
   state.enemy.forEach(u=>{u.hp=1;u.maxhp=1});
