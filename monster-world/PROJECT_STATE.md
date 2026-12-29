@@ -185,3 +185,11 @@ Not implemented or incomplete: advanced 3v3 combat/status effects/synergies/boss
 - Dictator Tools DUCS guidance applied: procedural materials / 3D asset restraint, deterministic unit tests, and full test-all / code-review expectations. No paid dependency or production action.
 
 - GitHub Actions run #238 (2026-12-29): SUCCESS on the final hybrid-crest documentation commit. Browser JavaScript syntax checks and the complete server test suite passed; the preceding code/test run #237 explicitly passed the deterministic hybrid-crest generation and inheritance assertions. Telegram Android WebView rendering remains NOT TESTED.
+
+
+## Dual-element combat attunement (2026-12-29)
+- Battle units now retain a hybrid species' secondary element (el2) alongside the primary element.
+- The existing 20% same-element skill bonus now applies when an ability matches either the primary or secondary element. Hybrid inherited skills from both parents can therefore benefit from their matching elemental affinity.
+- This reuses the exact existing STAB multiplier; it does not add a new damage bonus, modify base stats, change elemental matchup multipliers, or grant extra abilities. Single-element units behave exactly as before.
+- Added deterministic combat regression coverage comparing a hybrid's secondary-element skill against the same skill on a single-element unit, asserting the existing bonus applies while elemental matchup stays identical.
+- No database migration, new dependency, economy change, or production action.
