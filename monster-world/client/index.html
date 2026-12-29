@@ -10,7 +10,7 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font:15px/1.4 system-ui,"Segoe UI",Tahoma,sans-serif;background:linear-gradient(#2e5d7a,#6fae6a 55%,#d9c48a);color:var(--ink);min-height:100vh;padding-bottom:78px}
 header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:#2b1d10e6;color:#fff;font-weight:700}
-header span{background:#0003;padding:3px 10px;border-radius:99px}header .sp{flex:1}
+header span{background:#0003;padding:3px 10px;border-radius:99px}header .sp{flex:1}#sound{min-width:40px;padding:5px 9px;background:#36546a;color:#fff;box-shadow:none;border:1px solid #7892a2}
 main{padding:12px;display:grid;gap:12px}
 .card{background:var(--card);border:3px solid var(--wood);border-radius:var(--r);padding:10px;box-shadow:0 3px 0 #0004}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -31,11 +31,11 @@ nav button{flex:1;margin:0 3px;background:#0000;color:#fff;box-shadow:none;borde
 .Uncommon{background:#4caf50}.Rare{background:#2f8fe0}.Epic{background:#9b59d0}.Legendary{background:#e0a21b}.Mythic{background:linear-gradient(90deg,#e8503a,#f2b632,#4caf50)}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .log{font-size:13px;max-height:90px;overflow:auto}.toast{position:fixed;top:58px;inset-inline:12px;background:#222;color:#fff;border-radius:12px;padding:10px;z-index:9;text-align:center}
-.small{font-size:12px;opacity:.8}
+.small{font-size:12px;opacity:.8}#v{position:relative}.mw-impact{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:16px;animation:mw-impact .48s ease-out forwards;mix-blend-mode:screen}@keyframes mw-impact{0%{opacity:0;transform:scale(.96)}18%{opacity:.9}100%{opacity:0;transform:scale(1.04)}}
 </style>
 </head>
 <body>
-<header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="lang">EN</button></header>
+<header><span id="g">🪙 –</span><span id="m">💎 –</span><span id="e">⚡ –</span><i class="sp"></i><button class="s" id="sound" type="button" aria-label="Toggle sound">🔊</button><button class="s" id="lang">EN</button></header>
 <main id="v"></main>
 <nav><button data-t="island"></button><button data-t="hatch"></button><button data-t="battle"></button><button data-t="features" data-feature-tab="monsters">🐉 المزيد</button></nav>
 <script>
@@ -54,7 +54,7 @@ const tag=id=>`<span class="rar ${D.species[id].r}">${D.species[id].r}</span>`;
 const sec=()=>Math.floor(Date.now()/1000)+off;
 function head(){const r=S.resources;$("#g").textContent="🪙 "+r.gold;$("#m").textContent="💎 "+r.gems;$("#e").textContent="⚡ "+S.wildEnergy}
 async function refresh(){S=await api("state");off=S.now-Math.floor(Date.now()/1000);head();render()}
-function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lang").textContent=lang==="ar"?"EN":"ع";
+function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";$("#lang").textContent=lang==="ar"?"EN":"ع";window.MWFX?.syncButton?.();
 document.querySelectorAll("nav button").forEach(b=>{b.textContent=t(b.dataset.t);b.classList.toggle("on",b.dataset.t===tab)});
 $("#v").innerHTML=tab==="island"?island():tab==="hatch"?hatch():battle();
 if(tab==="battle"){loadArenaRanking();loadBattleHistory()}if(tab==="island"){loadObjectives();loadLoginStatus()}}
@@ -110,20 +110,20 @@ function battle(){if(B&&!B.over){const p=B.player[B.active.player],e=B.enemy[B.a
 return '<div class="card"><div class="row"><b>'+htmlSafe(e.name)+' Lv'+e.level+'</b><span>'+elementLabels(e)+'</span></div><div class="bar e"><i style="width:'+e.hp/e.maxhp*100+'%"></i></div><div class="small">'+statusLabels(e)+'</div><div class="row"><b>'+htmlSafe(p.name)+' Lv'+p.level+'</b><span>'+elementLabels(p)+' · '+p.hp+'/'+p.maxhp+'</span></div><div class="bar"><i style="width:'+p.hp/p.maxhp*100+'%"></i></div><div class="small">'+statusLabels(p)+'</div></div><div class="card small">✨ '+t("synergy")+': '+synergyLabel(sy)+'</div><div class="card row"><button data-a="move" data-m="attack">⚔️ '+t("attack")+'</button>'+p.abilities.map(a=>'<button data-a="move" data-m="'+a+'">✨ '+D.abilities[a]+'</button>').join("")+'<button class="s" data-a="move" data-m="surrender">🏳️ '+t("surrender")+'</button></div><div class="card log">'+logTxt()+'</div>'+arenaRankingMarkup()+historyMarkup()}
 const res=B?'<div class="card"><h3>'+(B.winner==="player"?t("win"):t("lose"))+'</h3>'+(B.rewards?.gold?'🪙 +'+B.rewards.gold+' · XP +'+B.rewards.xp:"")+'</div>':"";
 return res+'<button class="big" data-a="start">'+t("start")+'</button><button class="big" data-a="start-arena">🏟️ '+t("arena")+'</button><button class="big" data-a="start-arena3" '+(S.monsters.filter(m=>m.state==="idle").length<3?'disabled':'')+'>⚔️ '+(lang==="ar"?"الساحة 3 ضد 3 · 50 🪙":"Arena 3v3 · 50 🪙")+'</button>'+arenaRankingMarkup()+historyMarkup()}
-let lastLog=[];const logTxt=()=>lastLog.map(l=>l.burn?"🔥 "+t("burn"):l.poison?"☠️ "+t("poison"):l.regen?"💚 "+(lang==="ar"?"تجدد":"Regeneration"):l.status?(l.who==="p"?"▶ ":"◀ ")+(l.status==="stunned"?t("stun"):t("freeze")):`${l.who==="p"?"▶":"◀"} ${l.move}${l.dmg?` −${l.dmg}${l.absorbed?` 🛡${l.absorbed}`:""}${l.em>1?" ⬆":l.em<1?" ⬇":""}${l.crit?" 💥":""}`:l.heal?" ♥":l.shield?" 🛡":""}`).join("<br>");
-document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}
+let lastLog=[],pendingImpact=null;const logTxt=()=>lastLog.map(l=>l.burn?"🔥 "+t("burn"):l.poison?"☠️ "+t("poison"):l.regen?"💚 "+(lang==="ar"?"تجدد":"Regeneration"):l.status?(l.who==="p"?"▶ ":"◀ ")+(l.status==="stunned"?t("stun"):t("freeze")):`${l.who==="p"?"▶":"◀"} ${l.move}${l.dmg?` −${l.dmg}${l.absorbed?` 🛡${l.absorbed}`:""}${l.em>1?" ⬆":l.em<1?" ⬇":""}${l.crit?" 💥":""}`:l.heal?" ♥":l.shield?" 🛡":""}`).join("<br>");
+document.addEventListener("click",async ev=>{const n=ev.target.closest("nav button");if(n){tab=n.dataset.t;return render()}if(ev.target.id==="lang"){lang=lang==="ar"?"en":"ar";localStorage.mw_lang=lang;return render()}if(ev.target.closest("#sound")){window.MWFX?.toggle?.();return}
 const b=ev.target.closest("[data-a]");if(!b)return;b.disabled=true;try{const a=b.dataset.a;
-if(a==="collect"){await act("collect",{})}
-else if(a==="feed"){await act("feed",{monsterId:b.dataset.id})}
+if(a==="collect"){await act("collect",{});window.MWFX?.play("coin")}
+else if(a==="feed"){await act("feed",{monsterId:b.dataset.id});window.MWFX?.play("feed")}
 else if(a==="buy"){await act("egg/buy",{type:b.dataset.k})}
-else if(a==="hatch"){const r=await act("egg/hatch",{eggId:b.dataset.id});toast((r.newSpecies?t("newsp")+" ":"")+nm(r.species)+" · "+r.rarity);tab="island"}
-else if(a==="start"||a==="start-arena"||a==="start-arena3"){const ids=S.monsters.filter(m=>m.state==="idle").slice(0,3).map(m=>m.id);if(!ids.length)return toast(t("nomon"));if(a==="start-arena3"&&ids.length!==3)return toast(t("err").full_team_required);B=await act("battle/start",{team:ids,mode:a==="start-arena3"?"arena_3v3":a==="start-arena"?"arena":"wild"});lastLog=[]}
+else if(a==="hatch"){const r=await act("egg/hatch",{eggId:b.dataset.id});window.MWFX?.play("hatch");toast((r.newSpecies?t("newsp")+" ":"")+nm(r.species)+" · "+r.rarity);tab="island"}
+else if(a==="start"||a==="start-arena"||a==="start-arena3"){const ids=S.monsters.filter(m=>m.state==="idle").slice(0,3).map(m=>m.id);if(!ids.length)return toast(t("nomon"));if(a==="start-arena3"&&ids.length!==3)return toast(t("err").full_team_required);B=await act("battle/start",{team:ids,mode:a==="start-arena3"?"arena_3v3":a==="start-arena"?"arena":"wild"});lastLog=[];window.MWFX?.play("start")}
 else if(a==="arena-buy"){const r=await act("arena/shop/buy",{reward:b.dataset.reward});toast(lang==="ar"?"تم استبدال الميداليات بنجاح":"Medals redeemed successfully")}
 else if(a==="arena-season-claim"){const r=await act("arena/season/claim",{});toast(lang==="ar"?"استلمت جائزة الموسم بنجاح":"Season reward claimed");}
 else if(a==="objective-claim"){await act("objective/claim",{type:b.dataset.type,id:b.dataset.id});toast(lang==="ar"?"استلمت المكافأة!":"Reward claimed!");}
 else if(a==="login-claim"){await act("login/claim",{});toast(lang==="ar"?"استلمت مكافأة اليوم!":"Daily reward claimed!");}
-else if(a==="move"){const r=await act("battle/act",{battleId:B.battleId,action:b.dataset.m});lastLog=r.log;B={...r,battleId:B.battleId}}
-await refresh()}catch(e){await refresh().catch(()=>{})}});
+else if(a==="move"){const actor=B?.player?.[B.active.player],elements=[actor?.el,actor?.el2].filter(Boolean);const r=await act("battle/act",{battleId:B.battleId,action:b.dataset.m});lastLog=r.log;const own=[...(lastLog||[])].reverse().find(x=>x.who==="p"&&(x.dmg||x.absorbed||x.heal||x.shield||x.buff||x.cleanse));if(own&&(own.dmg||own.absorbed)){pendingImpact=elements;window.MWFX?.play("impact",elements)}else if(own?.heal||own?.shield||own?.buff||own?.cleanse){window.MWFX?.play("support",elements)}else{window.MWFX?.play("attack",elements)}B={...r,battleId:B.battleId};if(B.over)window.MWFX?.play(B.winner==="player"?"victory":"defeat")}
+await refresh();if(pendingImpact){window.MWFX?.impact(pendingImpact);pendingImpact=null}}catch(e){await refresh().catch(()=>{})}});
 setInterval(()=>{document.querySelectorAll("[data-ready]").forEach(e=>{const l=+e.dataset.ready-sec();if(l<=0)refresh();else e.textContent=fmt(l)})},1000);
 async function boot(){try{D=await (await fetch("/api/data")).json();const q=new URLSearchParams(location.search);let body={initData:tg?.initData||"",element:localStorage.mw_el};
 if(!body.initData&&q.has("dev")){let id=+localStorage.mw_dev||Math.floor(Math.random()*1e9);localStorage.mw_dev=id;body.dev={id,name:"Dev"}}
@@ -133,6 +133,7 @@ await new Promise(r=>document.addEventListener("click",e=>{const b=e.target.clos
 const authRes=await fetch("/api/auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const auth=await authRes.json().catch(()=>({}));if(!authRes.ok||!auth.token){$("#v").innerHTML=`<div class="card"><h3>تعذر تسجيل الدخول</h3><p class="small">${String(auth.error||"تحقق من إعدادات البوت وبيئة الخادم.")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`;return}T=auth.token;await refresh()}catch(err){console.error("MONSTER WORLD boot failed",err);$("#v").innerHTML=`<div class="card"><h3>تعذر تحميل اللعبة</h3><p class="small">${String(err?.message||"خطأ في الاتصال بالخادم")}</p><button class="big" onclick="location.reload()">إعادة المحاولة</button></div>`}}
 window.MW={api,act,getState:()=>S,getData:()=>D,getTime:sec,getLang:()=>lang,refresh,toast};boot();
 </script>
+<script src="effects.js"></script>
 <script src="features.js"></script>
 <script src="scene3d.js"></script>
 </body>
