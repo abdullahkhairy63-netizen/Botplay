@@ -19,6 +19,43 @@
     m.roughness = roughness;
     return m;
   };
+  const buildPatternTexture = (scene, phenotype) => {
+    const validColor=value=>/^#[0-9a-f]{6}$/i.test(value||"")?value:"#2f91bd";
+    const primary=validColor(phenotype.primaryColor),secondary=validColor(phenotype.secondaryColor);
+    const texture=new BABYLON.DynamicTexture("dragon-pattern-"+String(phenotype.seedTag||"seed"),{width:128,height:128},scene,false);
+    const ctx=texture.getContext();
+    ctx.fillStyle=primary;ctx.fillRect(0,0,128,128);
+    ctx.strokeStyle=secondary;ctx.fillStyle=secondary;ctx.lineWidth=9;ctx.globalAlpha=0.68;
+    let seed=String(phenotype.seedTag||"monster").split("").reduce((n,ch)=>Math.imul(n^ch.charCodeAt(0),16777619)>>>0,2166136261);
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const pattern=phenotype.pattern||"mottled";
+    if(pattern==="striped"){
+      ctx.save();ctx.translate(-64,0);
+      for(let x=-128;x<256;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+72,128);ctx.stroke();}
+      ctx.restore();
+    }else if(pattern==="speckled"||pattern==="ember-dusted"){
+      for(let i=0;i<46;i++){
+        const x=random()*128,y=random()*128,r=pattern==="ember-dusted"?1.5+random()*3:1+random()*4;
+        ctx.globalAlpha=pattern==="ember-dusted"?.42+random()*.4:.35+random()*.4;
+        ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      }
+    }else if(pattern==="crystal-veined"){
+      ctx.lineWidth=2.4;ctx.globalAlpha=.78;
+      for(let i=0;i<7;i++){
+        const x=random()*128,y=random()*128;
+        ctx.beginPath();ctx.moveTo(x,y);
+        for(let j=0;j<4;j++)ctx.lineTo(x+(random()-.5)*48,y+(random()-.5)*48);
+        ctx.stroke();
+      }
+    }else{
+      for(let i=0;i<12;i++){
+        ctx.globalAlpha=.18+random()*.2;
+        ctx.beginPath();ctx.ellipse(random()*128,random()*128,8+random()*18,5+random()*13,random()*Math.PI,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.globalAlpha=1;texture.update(false);
+    return texture;
+  };
   const makeDragon = (scene, dragonColor = "#2f91bd") => {
     const root = new BABYLON.TransformNode("starter-dragon", scene);
     const bodyMat = mat(scene, "dragon-azure", dragonColor, 0.55);
@@ -46,7 +83,7 @@
       const positions=[sign*0.48,1.48,0.12, sign*1.12,1.72,0.34, sign*1.42,1.34,0.72, sign*0.92,1.22,0.88, sign*0.56,1.31,0.56];
       const indices=side>0?[0,1,4,1,2,4,2,3,4]:[0,4,1,1,4,2,2,4,3];
       const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
-      const wingData=new BABYLON.VertexData();wingData.positions=positions;wingData.indices=indices;wingData.normals=normals;wingData.applyToMesh(wing);
+      const wingData=new BABYLON.VertexData();wingData.positions=positions;wingData.indices=indices;wingData.normals=normals;wingData.uvs=[0,0,1,0,1,1,0.72,1,0,0.35];wingData.applyToMesh(wing);
       wing.material=bodyMat;wing.parent=root;wing.metadata={wing:true,side};
       const rib=BABYLON.MeshBuilder.CreateCylinder("dragon-wing-rib",{height:0.92,diameter:0.045,tessellation:7},scene);
       rib.position.set(side*0.94,1.49,0.47);rib.rotation.z=side*-0.24;rib.material=bellyMat;rib.parent=root;
@@ -93,8 +130,16 @@
       wing.scaling.z=style==="narrow"?.82:style==="ragged"?1.18:1;
     }
     parts.filter(m=>m.name==="dragon-back-spike").forEach((spike,index)=>spike.setEnabled(index<clamp(phenotype.spikeCount,2,5)));
-    if(/^#[0-9a-f]{6}$/i.test(phenotype.primaryColor||""))root.metadata.bodyMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.primaryColor);
+    const patternTexture=buildPatternTexture(root.getScene(),phenotype);
+    root.metadata.patternTexture=patternTexture;
+    root.metadata.bodyMaterial.diffuseTexture=patternTexture;
+    root.metadata.bodyMaterial.diffuseColor=BABYLON.Color3.White();
     if(/^#[0-9a-f]{6}$/i.test(phenotype.secondaryColor||""))root.metadata.hornMaterial.diffuseColor=BABYLON.Color3.FromHexString(phenotype.secondaryColor);
+    if(phenotype.mutation===true&&/^#[0-9a-f]{6}$/i.test(phenotype.secondaryColor||"")){
+      const glow=BABYLON.Color3.FromHexString(phenotype.secondaryColor);
+      root.metadata.bodyMaterial.emissiveColor=new BABYLON.Color3(glow.r*0.11,glow.g*0.11,glow.b*0.11);
+      root.metadata.mutated=true;
+    }
   };
   const buildingPalette = {
     training_center:"#c58b45",breeding_center:"#8d73b7",mine:"#737f88",
